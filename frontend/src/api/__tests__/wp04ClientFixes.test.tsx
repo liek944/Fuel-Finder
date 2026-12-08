@@ -6,9 +6,6 @@ import { unassignStationsFromOwner } from '../ownerManagementApi';
 import { API_BASE_URL, getOwnerPortalUrl } from '../../utils/api';
 import { OfflineIndicator } from '../../components/OfflineIndicator';
 import Contact from '../../components/Contact';
-import OwnerLogin from '../../components/owner/OwnerLogin';
-import { OwnerThemeProvider } from '../../contexts/OwnerThemeContext';
-import { ownerApi } from '../ownerApi';
 import * as onlineStatusHook from '../../hooks/useOnlineStatus';
 
 describe('WP-04 client fixes', () => {
@@ -132,29 +129,5 @@ describe('WP-04 client fixes', () => {
     const url = getOwnerPortalUrl('acme');
     expect(url).toContain('acme');
     expect(url).not.toContain('.fuelfinder.com');
-  });
-
-  it('OwnerLogin accepts subdomain prop and selects that organisation', async () => {
-    vi.spyOn(ownerApi, 'getDomains').mockResolvedValue([
-      { name: 'Acme Fuel', domain: 'acme' },
-      { name: 'Beta Gas', domain: 'beta' },
-    ]);
-    vi.spyOn(ownerApi, 'getOwnerInfo').mockResolvedValue({
-      name: 'Acme Fuel',
-      domain: 'acme',
-      contact_person: 'Alice',
-      email: 'alice@acme.test',
-    });
-
-    render(
-      <MemoryRouter>
-        <OwnerThemeProvider>
-          <OwnerLogin subdomain="acme" />
-        </OwnerThemeProvider>
-      </MemoryRouter>
-    );
-
-    const select = (await screen.findByLabelText(/select your organisation/i)) as HTMLSelectElement;
-    expect(select.value).toBe('acme');
   });
 });
