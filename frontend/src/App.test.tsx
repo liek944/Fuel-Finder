@@ -4,7 +4,7 @@ import App from './App';
 import { SettingsProvider } from "./contexts/SettingsContext";
 import { MapSelectionProvider } from "./contexts/MapSelectionContext";
 import { FilterProvider } from "./contexts/FilterContext";
-import { vi } from "vitest";
+import { expect, vi } from "vitest";
 
 // Mock geolocation
 Object.defineProperty(global.navigator, 'geolocation', {

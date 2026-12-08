@@ -46,7 +46,7 @@ const createPoiSchema = {
   body: z.object({
     name: z.string().min(1, 'POI name is required'),
     type: z.enum(validPoiTypes, {
-      errorMap: () => ({ message: `Type must be one of: ${validPoiTypes.join(', ')}` })
+      error: `Type must be one of: ${validPoiTypes.join(', ')}`
     }),
     location: locationSchema,
     description: z.string().optional(),
@@ -68,7 +68,7 @@ const updatePoiSchema = {
   body: z.object({
     name: z.string().min(1).optional(),
     type: z.enum(validPoiTypes, {
-      errorMap: () => ({ message: `Type must be one of: ${validPoiTypes.join(', ')}` })
+      error: `Type must be one of: ${validPoiTypes.join(', ')}`
     }).optional(),
     location: locationSchema.optional(),
     description: z.string().optional(),

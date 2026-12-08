@@ -1,6 +1,6 @@
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
-import { vi } from "vitest";
+import { expect, vi } from "vitest";
 import AdminStationList from "../admin/stations/AdminStationList";
 import { Station } from "../../types/station.types";
 

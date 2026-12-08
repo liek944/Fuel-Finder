@@ -11,7 +11,7 @@ const validReviewStatuses = ['pending', 'published', 'flagged', 'rejected'];
 const createReviewSchema = {
   body: z.object({
     targetType: z.enum(validTargetTypes, {
-      errorMap: () => ({ message: `Target type must be one of: ${validTargetTypes.join(', ')}` })
+      error: `Target type must be one of: ${validTargetTypes.join(', ')}`
     }),
     targetId: z.number().positive('Target ID must be a positive number'),
     rating: z.number().min(1, 'Rating must be at least 1').max(5, 'Rating must not exceed 5'),
@@ -25,7 +25,7 @@ const createReviewSchema = {
 const getReviewsSchema = {
   query: z.object({
     targetType: z.enum(validTargetTypes, {
-      errorMap: () => ({ message: `Target type must be one of: ${validTargetTypes.join(', ')}` })
+      error: `Target type must be one of: ${validTargetTypes.join(', ')}`
     }),
     targetId: z.string().transform(val => parseInt(val)).pipe(z.number().positive()),
     page: z.string().optional().transform(val => val ? parseInt(val) : 1).pipe(z.number().positive()),
@@ -37,7 +37,7 @@ const getReviewsSchema = {
 const getReviewSummarySchema = {
   query: z.object({
     targetType: z.enum(validTargetTypes, {
-      errorMap: () => ({ message: `Target type must be one of: ${validTargetTypes.join(', ')}` })
+      error: `Target type must be one of: ${validTargetTypes.join(', ')}`
     }),
     targetId: z.string().transform(val => parseInt(val)).pipe(z.number().positive())
   })
@@ -60,7 +60,7 @@ const updateReviewStatusSchema = {
   }),
   body: z.object({
     status: z.enum(validReviewStatuses, {
-      errorMap: () => ({ message: `Status must be one of: ${validReviewStatuses.join(', ')}` })
+      error: `Status must be one of: ${validReviewStatuses.join(', ')}`
     }),
     moderatorNotes: z.string().optional()
   })
