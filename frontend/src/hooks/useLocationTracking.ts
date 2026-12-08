@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import { arrivalNotifications } from "../utils/arrivalNotifications";
 
 /**
@@ -145,7 +145,11 @@ export function useLocationTracking(options?: LocationTrackingOptions): Location
             accuracy: `±${Math.round(newAccuracy)}m`,
           });
 
-          setPosition(newPosition);
+          setPosition((prev) =>
+            prev && prev[0] === newPosition[0] && prev[1] === newPosition[1]
+              ? prev
+              : newPosition
+          );
           setAccuracy(newAccuracy);
           setSpeed(newSpeed);
           setLastUpdate(now);

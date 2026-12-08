@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
@@ -56,6 +56,9 @@ import FavoriteStationsPanel from "./FavoriteStationsPanel";
 
 // Create user location icon instance
 const DefaultIcon = createUserLocationIcon();
+
+// Minimum movement distance (km) before triggering a new nearby fetch outside the periodic refresh
+export const NEARBY_REFETCH_DISTANCE_KM = 0.5;
 
 
 const MainApp: React.FC = () => {
@@ -186,16 +189,35 @@ const MainApp: React.FC = () => {
     return `${hours}h ago`;
   };
 
-  // Fetch nearby stations and POIs when position or radius changes
+  // Keep latest GPS coords and radius in refs so 3s GPS ticks do not re-fetch or reset timers
+  const latestPositionRef = useRef<[number, number] | null>(null);
+  latestPositionRef.current = position;
+  const latestRadiusRef = useRef<number>(debouncedRadiusMeters);
+  latestRadiusRef.current = debouncedRadiusMeters;
+
+  // Spatial anchor that only advances on initial fix or >= 500m movement
+  const [fetchAnchorPosition, setFetchAnchorPosition] = useState<[number, number] | null>(null);
+
   useEffect(() => {
     if (!position) return;
+    setFetchAnchorPosition((prev) => {
+      if (!prev) return position;
+      const movedKm = calculateDistance(prev[0], prev[1], position[0], position[1]);
+      return movedKm >= NEARBY_REFETCH_DISTANCE_KM ? position : prev;
+    });
+  }, [position]);
+
+  // Fetch nearby stations and POIs on initial fix, >= 500m movement, or radius change
+  useEffect(() => {
+    if (!fetchAnchorPosition) return;
+    const activePosition = latestPositionRef.current || fetchAnchorPosition;
 
     let cancelled = false;
 
     const fetchData = async () => {
       // Fetch stations
       try {
-        const stationsData = await stationsApi.nearby(position[0], position[1], debouncedRadiusMeters);
+        const stationsData = await stationsApi.nearby(activePosition[0], activePosition[1], debouncedRadiusMeters);
         if (!cancelled) {
           const newStations = Array.isArray(stationsData) ? stationsData : [];
           setStations((prev) => JSON.stringify(prev) !== JSON.stringify(newStations) ? newStations : prev);
@@ -208,7 +230,7 @@ const MainApp: React.FC = () => {
 
       // Fetch POIs
       try {
-        const poisData = await poisApi.nearby(position[0], position[1], debouncedRadiusMeters);
+        const poisData = await poisApi.nearby(activePosition[0], activePosition[1], debouncedRadiusMeters);
         if (!cancelled) {
           const newPois = Array.isArray(poisData) ? poisData : [];
           setPois((prev) => JSON.stringify(prev) !== JSON.stringify(newPois) ? newPois : prev);
@@ -225,19 +247,25 @@ const MainApp: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [position, debouncedRadiusMeters]);
+  }, [fetchAnchorPosition, debouncedRadiusMeters]);
 
-  // Auto-refresh timer - periodically refetch stations and POIs
+  const hasPosition = position !== null;
+
+  // Auto-refresh timer - periodically refetch stations and POIs without resetting on 3s GPS ticks
   useEffect(() => {
-    if (!position) return;
+    if (!hasPosition) return;
 
     const refreshData = async () => {
+      const currentPos = latestPositionRef.current;
+      if (!currentPos) return;
+      const currentRadius = latestRadiusRef.current;
+
       try {
-        const stationsData = await stationsApi.nearby(position[0], position[1], radiusMeters);
+        const stationsData = await stationsApi.nearby(currentPos[0], currentPos[1], currentRadius);
         const newStations = Array.isArray(stationsData) ? stationsData : [];
         setStations((prev) => JSON.stringify(prev) !== JSON.stringify(newStations) ? newStations : prev);
 
-        const poisData = await poisApi.nearby(position[0], position[1], radiusMeters);
+        const poisData = await poisApi.nearby(currentPos[0], currentPos[1], currentRadius);
         const newPois = Array.isArray(poisData) ? poisData : [];
         setPois((prev) => JSON.stringify(prev) !== JSON.stringify(newPois) ? newPois : prev);
 
@@ -257,7 +285,7 @@ const MainApp: React.FC = () => {
     return () => {
       clearInterval(intervalId);
     };
-  }, [position, radiusMeters, autoRefreshIntervalMs]);
+  }, [hasPosition, autoRefreshIntervalMs, setLastDataRefresh]);
 
   // Initialize user activity tracking
   // Start tracking when component mounts

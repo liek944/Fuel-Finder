@@ -1,6 +1,6 @@
 const fs = require("fs").promises;
 const path = require("path");
-const { pool } = require("./db");
+const { pool } = require("../config/database");
 
 async function createMigrationsTable() {
   let client;

@@ -6,5 +6,15 @@
       "memory": 512,
       "maxDuration": 30
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/weekly-prices",
+      "schedule": "0 22 * * 1"
+    },
+    {
+      "path": "/api/cron/doe-scraper",
+      "schedule": "0 23 * * 1"
+    }
+  ]
 }

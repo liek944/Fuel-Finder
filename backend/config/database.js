@@ -22,10 +22,9 @@ const dbConfig = {
 // Create a connection pool
 const pool = new Pool(dbConfig);
 
-// Handle pool errors
-pool.on("error", (err, client) => {
-  console.error("Unexpected error on idle client", err);
-  process.exit(-1);
+// Handle idle pool client errors without crashing the server
+pool.on("error", (err) => {
+  console.error("Unexpected error on idle PostgreSQL client:", err);
 });
 
 // Test database connection

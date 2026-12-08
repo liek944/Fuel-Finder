@@ -2,6 +2,9 @@ const cron = require('node-cron');
 const { fetchAndAggregateFuelPrices } = require('../services/priceAggregator.service');
 const { runDoeScraper } = require('../services/doeScraperService');
 
+// Used on long-lived Node servers (!process.env.VERCEL).
+// On Vercel serverless, backend/vercel.json triggers GET /api/cron/weekly-prices
+// and GET /api/cron/doe-scraper with Authorization: Bearer <CRON_SECRET>.
 const initCronJobs = () => {
     console.log('[Cron] Initializing scheduled jobs...');
     

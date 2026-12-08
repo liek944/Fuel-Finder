@@ -12,16 +12,21 @@
  * - Zero database writes for tracking (memory-only)
  */
 
-const crypto = require('crypto');
+const { LRUCache } = require('lru-cache');
 
 class UserActivityTracker {
   constructor() {
-    // Map: sessionId -> { sessionId, lastSeen, firstSeen, location, userAgent, pageViews, features }
-    this.activeSessions = new Map();
-    
     // Configuration
+    this.MAX_SESSIONS = 10000;
     this.SESSION_TIMEOUT_MS = 5 * 60 * 1000; // 5 minutes of inactivity = session expires
     this.CLEANUP_INTERVAL_MS = 60 * 1000; // Run cleanup every 1 minute
+
+    // shortcut: in-memory per-instance tracker resets on Vercel serverless cold starts; move to Redis/Postgres if multi-instance live analytics are needed
+    this.activeSessions = new LRUCache({
+      max: this.MAX_SESSIONS,
+      ttl: this.SESSION_TIMEOUT_MS
+    });
+    this.cleanupTimer = null;
     
     // Statistics cache
     this.statsCache = {
@@ -30,10 +35,12 @@ class UserActivityTracker {
       CACHE_TTL_MS: 10 * 1000 // Cache stats for 10 seconds
     };
     
-    // Start automatic cleanup
-    this.startCleanup();
+    // Start automatic cleanup on long-lived servers only
+    if (!process.env.VERCEL && process.env.NODE_ENV !== 'test') {
+      this.startCleanup();
+    }
     
-    console.log('👥 User Activity Tracker initialized (in-memory)');
+    console.log('👥 User Activity Tracker initialized (in-memory LRU)');
   }
   
   /**
@@ -70,6 +77,9 @@ class UserActivityTracker {
       if (page) {
         session.currentPage = page;
       }
+
+      // Refresh TTL in LRU cache
+      this.activeSessions.set(sessionId, session);
     } else {
       // Create new session
       this.activeSessions.set(sessionId, {
@@ -251,18 +261,8 @@ class UserActivityTracker {
    * Clean up expired sessions
    */
   cleanupExpiredSessions() {
-    const now = Date.now();
-    let removedCount = 0;
-    
-    for (const [sessionId, session] of this.activeSessions.entries()) {
-      if (now - session.lastSeen > this.SESSION_TIMEOUT_MS) {
-        this.activeSessions.delete(sessionId);
-        removedCount++;
-      }
-    }
-    
-    if (removedCount > 0) {
-      console.log(`🧹 Cleaned up ${removedCount} expired user session(s)`);
+    const purged = this.activeSessions.purgeStale();
+    if (purged) {
       // Invalidate stats cache
       this.statsCache.data = null;
     }
@@ -272,9 +272,13 @@ class UserActivityTracker {
    * Start automatic cleanup interval
    */
   startCleanup() {
-    setInterval(() => {
+    if (this.cleanupTimer) return;
+    this.cleanupTimer = setInterval(() => {
       this.cleanupExpiredSessions();
     }, this.CLEANUP_INTERVAL_MS);
+    if (typeof this.cleanupTimer.unref === 'function') {
+      this.cleanupTimer.unref();
+    }
   }
   
   /**

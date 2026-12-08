@@ -1,17 +1,7 @@
 const axios = require('axios');
 const cheerio = require('cheerio');
 const pdf = require('pdf-parse');
-const { Pool } = require('pg');
-
-const dbConfig = {
-  user: process.env.DB_USER || 'postgres',
-  host: process.env.DB_HOST || 'localhost',
-  database: process.env.DB_NAME || 'fuel_finder',
-  password: process.env.DB_PASSWORD || 'password',
-  port: Number(process.env.DB_PORT || 5432),
-  ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
-};
-const pool = new Pool(dbConfig);
+const { pool } = require('../config/database');
 
 const DOE_URL = 'https://www.doe.gov.ph/oil-monitor';
 
