@@ -7,7 +7,7 @@ const express = require("express");
 const router = express.Router();
 const stationController = require("../controllers/stationController");
 const imageController = require("../controllers/imageController");
-const { optionalApiKey } = require("../middleware/authentication");
+const { verifyApiKey } = require("../middleware/authentication");
 const rateLimit = require("../middleware/rateLimiter");
 const requestDeduplication = require("../middleware/deduplication");
 const { asyncHandler } = require("../middleware/errorHandler");
@@ -30,24 +30,24 @@ router.get("/:id/average-price", validate(schemas.getAveragePriceSchema), asyncH
 router.put(
   "/:id/fuel-prices/:fuelType",
   rateLimit,
-  optionalApiKey,
+  verifyApiKey,
   validate(schemas.updateFuelPriceSchema),
   asyncHandler(stationController.updateStationFuelPrice)
 );
 
 router.delete(
   "/:id/fuel-prices/:fuelType",
-  optionalApiKey,
+  verifyApiKey,
   validate(schemas.deleteFuelPriceSchema),
   asyncHandler(stationController.deleteStationFuelPrice)
 );
 
-// Protected routes (require API key if configured)
+// Protected routes (require API key)
 router.post(
   "/",
   requestDeduplication,
   rateLimit,
-  optionalApiKey,
+  verifyApiKey,
   validate(schemas.createStationSchema),
   asyncHandler(stationController.createStation)
 );
@@ -55,14 +55,14 @@ router.post(
 router.put(
   "/:id",
   rateLimit,
-  optionalApiKey,
+  verifyApiKey,
   validate(schemas.updateStationSchema),
   asyncHandler(stationController.updateStation)
 );
 
 router.delete(
   "/:id",
-  optionalApiKey,
+  verifyApiKey,
   validate(schemas.deleteStationSchema),
   asyncHandler(stationController.deleteStation)
 );
@@ -72,7 +72,7 @@ router.post(
   "/:id/images",
   requestDeduplication,
   rateLimit,
-  optionalApiKey,
+  verifyApiKey,
   asyncHandler(imageController.uploadStationImages)
 );
 

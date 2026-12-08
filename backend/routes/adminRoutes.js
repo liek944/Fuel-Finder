@@ -8,9 +8,11 @@ const router = express.Router();
 const adminController = require("../controllers/adminController");
 const { asyncHandler } = require("../middleware/errorHandler");
 const adminRateLimit = require("../middleware/adminRateLimiter");
+const { verifyApiKey } = require("../middleware/authentication");
 
 // Apply admin-specific rate limiting (more lenient for dashboard auto-refresh)
 router.use(adminRateLimit);
+router.use(verifyApiKey);
 
 // User analytics routes
 router.get("/users/stats", asyncHandler(adminController.getUserStats));

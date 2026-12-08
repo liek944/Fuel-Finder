@@ -39,12 +39,8 @@ const AdminPortalContainer: React.FC = () => {
     if (!keyToTest.trim()) return false;
     setAdminValidating(true);
     try {
-      const response = await apiGet("/api/admin/debug", keyToTest.trim());
-      if (response.ok) {
-        const data = await response.json();
-        return !!data?.keyMatch;
-      }
-      return false;
+      const response = await apiGet("/api/admin/users/stats", keyToTest.trim());
+      return response.ok;
     } catch (e) {
       return false;
     } finally {

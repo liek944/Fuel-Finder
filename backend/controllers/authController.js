@@ -16,7 +16,7 @@ const BCRYPT_ROUNDS = 12;
  */
 async function register(req, res, next) {
   try {
-    const { email, password, displayName } = req.body;
+    const { email, password, displayName } = req.validated.body;
 
     // Check if email already exists
     const existingUser = await pool.query(
@@ -75,7 +75,7 @@ async function register(req, res, next) {
  */
 async function login(req, res, next) {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.validated.body;
 
     // Find user by email
     const result = await pool.query(

@@ -3,20 +3,29 @@
  * Handles API key authentication for admin endpoints
  */
 
+const crypto = require("crypto");
 const config = require("../config/environment");
 
 /**
- * Verify API key for admin endpoints
+ * Verify API key for admin endpoints (fail closed if key is not configured)
  */
 function verifyApiKey(req, res, next) {
-  // Skip if no API key is configured
-  if (!config.adminApiKey) {
-    return next();
+  const configuredKey = process.env.ADMIN_API_KEY;
+  if (!configuredKey) {
+    console.error("❌ ADMIN_API_KEY is not configured; rejecting admin request");
+    return res.status(500).json({
+      error: "Server Configuration Error",
+      message: "Admin API key is not configured",
+    });
   }
 
   const headerKey = req.header("x-api-key");
-  
-  if (!headerKey || headerKey !== config.adminApiKey) {
+  const isValid =
+    typeof headerKey === "string" &&
+    Buffer.byteLength(headerKey) === Buffer.byteLength(configuredKey) &&
+    crypto.timingSafeEqual(Buffer.from(headerKey), Buffer.from(configuredKey));
+
+  if (!isValid) {
     console.warn(`⚠️  Invalid API key attempt from IP: ${req.ip || "unknown"}`);
     return res.status(401).json({
       error: "Unauthorized",
@@ -27,19 +36,6 @@ function verifyApiKey(req, res, next) {
   next();
 }
 
-/**
- * Optional API key verification
- * Allows request to proceed even without API key if not configured
- */
-function optionalApiKey(req, res, next) {
-  // If ADMIN_API_KEY is configured, require matching x-api-key header
-  if (config.adminApiKey) {
-    return verifyApiKey(req, res, next);
-  }
-  next();
-}
-
 module.exports = {
   verifyApiKey,
-  optionalApiKey
 };

@@ -7,7 +7,15 @@ const jwt = require("jsonwebtoken");
 const config = require("../config/environment");
 
 // Get JWT secret from environment
-const JWT_SECRET = process.env.JWT_SECRET || "fuel-finder-jwt-secret-change-in-production";
+const isTestEnv = process.env.NODE_ENV === "test";
+const JWT_SECRET =
+  (process.env.JWT_SECRET && process.env.JWT_SECRET.trim()) ||
+  (isTestEnv ? "test-only-jwt-secret" : "");
+
+if (!JWT_SECRET) {
+  throw new Error("JWT_SECRET environment variable is required");
+}
+
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d";
 
 /**

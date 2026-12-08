@@ -24,22 +24,25 @@ const app = express();
 app.set("trust proxy", true);
 
 // Middleware setup - CORS with explicit allowed origins
+const normalizeOrigin = (origin) => origin.trim().replace(/\/+$/, "");
 const allowedOrigins = config.allowedOrigins
-  ? config.allowedOrigins.split(',').map(origin => origin.trim())
-  : ['http://localhost:3000', 'http://localhost:3001'];
+  ? config.allowedOrigins.split(",").map(normalizeOrigin).filter(Boolean)
+  : ["http://localhost:3000", "http://localhost:3001"];
 
-console.log('🌐 CORS allowed origins:', allowedOrigins);
+console.log("🌐 CORS allowed origins:", allowedOrigins);
 
 app.use(cors({
   origin: function (origin, callback) {
     // Allow requests with no origin (mobile apps, Postman, curl, etc.)
     if (!origin) return callback(null, true);
 
-    if (allowedOrigins.indexOf(origin) !== -1) {
+    if (allowedOrigins.includes(normalizeOrigin(origin))) {
       callback(null, true);
     } else {
       console.warn(`⚠️  CORS blocked origin: ${origin}`);
-      callback(null, true); // Still allow for now, but log the warning
+      const corsError = new Error("Not allowed by CORS");
+      corsError.statusCode = 403;
+      callback(corsError);
     }
   },
   credentials: true,
