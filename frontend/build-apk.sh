@@ -71,9 +71,9 @@ if [ ! -d "node_modules" ]; then
   npm install
 fi
 
-# ── Step 4: Build web assets ──────────────────────────────────────────────────
+# ── Step 4: Build web assets (driver-only bundle; exclude admin portal) ───────
 echo "🔨 Building web assets..."
-npm run build
+VITE_INCLUDE_ADMIN=false npm run build
 
 # ── Step 5: Sync to Capacitor Android ────────────────────────────────────────
 echo "📱 Syncing to Android..."

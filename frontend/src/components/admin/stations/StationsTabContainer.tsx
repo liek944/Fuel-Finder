@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import AdminStationMap from "./AdminStationMap";
+import AddPoiModal from "./AddPoiModal";
 import { createFuelStationIcon, createPOIIcon, createUserLocationIcon } from "../icons/MarkerIcons";
 import { useAdminStations } from "../../../hooks/admin/useAdminStations";
 import { useAdminPois } from "../../../hooks/admin/useAdminPois";
@@ -858,346 +859,40 @@ const StationsTabContainer: React.FC<StationsTabContainerProps> = ({
 
       {/* POI Form Overlay */}
       {isAdminEnabled && addingMode && pendingLatLng && (
-        <div className="poi-form-overlay">
-          <div className="poi-form-container">
-            <h3 style={{ margin: "0 0 20px 0", color: "#333", display: "flex", alignItems: "center", gap: 8 }}>
-              📍 Add New POI
-            </h3>
-
-            {/* POI Type Selector */}
-            <div style={{ marginBottom: 20 }}>
-              <label style={{ display: "block", marginBottom: 10, fontWeight: 600, color: "#555", fontSize: "14px" }}>
-                POI Type *
-              </label>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
-                {[
-                  { type: "gas", icon: "⛽", label: "Gas Station", color: "#2196F3" },
-                  { type: "convenience", icon: "🏪", label: "Store", color: "#FF9800" },
-                  { type: "repair", icon: "🔧", label: "Repair", color: "#9C27B0" },
-                  { type: "car_wash", icon: "🚗", label: "Car Wash", color: "#00BCD4" },
-                  { type: "motor_shop", icon: "🏍️", label: "Motor Shop", color: "#F44336" },
-                ].map((poiType) => (
-                  <button
-                    key={poiType.type}
-                    onClick={() => {
-                      setFormType(poiType.type);
-                      if (poiType.type !== "gas") {
-                        setFormBrand("");
-                        setFormPrice("");
-                      } else {
-                        setFormBrand("Local");
-                        setFormPrice("60.00");
-                      }
-                    }}
-                    style={{
-                      padding: "15px 10px",
-                      background: formType === poiType.type ? poiType.color : "#f5f5f5",
-                      color: formType === poiType.type ? "white" : "#666",
-                      border: formType === poiType.type ? `2px solid ${poiType.color}` : "2px solid #ddd",
-                      borderRadius: 8,
-                      cursor: "pointer",
-                      fontSize: "12px",
-                      fontWeight: 600,
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      gap: 6,
-                      transition: "all 0.2s",
-                    }}
-                  >
-                    <span style={{ fontSize: "24px" }}>{poiType.icon}</span>
-                    <span>{poiType.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div style={{ marginBottom: 15 }}>
-              <label style={{ display: "block", marginBottom: 6, fontWeight: 600, color: "#555", fontSize: "14px" }}>
-                Name *
-              </label>
-              <input
-                type="text"
-                placeholder={formType === "gas" ? "Station name" : "POI name"}
-                value={formName}
-                onChange={(e) => setFormName(e.target.value)}
-                style={{ width: "100%", padding: 10, border: "1px solid #ddd", borderRadius: 6, fontSize: 14 }}
-              />
-            </div>
-
-            {formType === "gas" && (
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 10 }}>
-                <div>
-                  <label style={{ display: "block", marginBottom: 6, fontWeight: 600, color: "#555", fontSize: 12 }}>Brand</label>
-                  <input
-                    type="text"
-                    value={formBrand}
-                    onChange={(e) => setFormBrand(e.target.value)}
-                    style={{ width: "100%", padding: 8, border: "1px solid #ddd", borderRadius: 4, fontSize: 12 }}
-                  />
-                </div>
-                <div>
-                  <label style={{ display: "block", marginBottom: 6, fontWeight: 600, color: "#555", fontSize: 12 }}>Legacy Fuel Price</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={formPrice}
-                    onChange={(e) => setFormPrice(e.target.value)}
-                    style={{ width: "100%", padding: 8, border: "1px solid #ddd", borderRadius: 4, fontSize: 12 }}
-                  />
-                </div>
-              </div>
-            )}
-
-            {formType === "gas" && (
-              <div style={{ marginBottom: 10 }}>
-                <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4 }}>Fuel Prices</div>
-                {formFuelPrices.map((fp, idx) => (
-                  <div key={idx} style={{ display: "grid", gridTemplateColumns: "1fr 1fr 60px", gap: 6, marginBottom: 6 }}>
-                    <input
-                      type="text"
-                      placeholder="Fuel Type"
-                      value={fp.fuel_type}
-                      onChange={(e) => {
-                        const arr = [...formFuelPrices];
-                        arr[idx] = { ...arr[idx], fuel_type: e.target.value };
-                        setFormFuelPrices(arr);
-                      }}
-                      style={{ padding: 8, border: "1px solid #ddd", borderRadius: 4, fontSize: 12 }}
-                    />
-                    <input
-                      type="number"
-                      step="0.01"
-                      placeholder="0.00"
-                      value={fp.price}
-                      onChange={(e) => {
-                        const arr = [...formFuelPrices];
-                        arr[idx] = { ...arr[idx], price: e.target.value };
-                        setFormFuelPrices(arr);
-                      }}
-                      style={{ padding: 8, border: "1px solid #ddd", borderRadius: 4, fontSize: 12 }}
-                    />
-                    <button
-                      onClick={() => setFormFuelPrices(formFuelPrices.filter((_, i) => i !== idx))}
-                      style={{ background: "#f44336", color: "white", border: "none", borderRadius: 4, cursor: "pointer", fontSize: 12 }}
-                    >
-                      ✖
-                    </button>
-                  </div>
-                ))}
-                <button
-                  onClick={() => setFormFuelPrices([...formFuelPrices, { fuel_type: "", price: "" }])}
-                  style={{ background: "#2196F3", color: "white", border: "none", borderRadius: 4, cursor: "pointer", fontSize: 12, padding: "6px 10px", marginRight: 8 }}
-                >
-                  ➕ Add fuel type
-                </button>
-                <label
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    fontSize: 11,
-                    marginTop: 8,
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={
-                      formFuelPrices.length > 0 &&
-                      formFuelPrices.every((p) => {
-                        const v = Number(p.price);
-                        return !Number.isFinite(v) || v <= 0;
-                      })
-                    }
-                    onChange={(e) => {
-                      const checked = e.target.checked;
-                      if (!checked) {
-                        return;
-                      }
-                      setFormFuelPrices(
-                        formFuelPrices.map((p) => ({
-                          ...p,
-                          price: "0",
-                        }))
-                      );
-                    }}
-                  />
-                  Set all fuel prices to Unknown (0.00)
-                </label>
-              </div>
-            )}
-
-            <div style={{ marginBottom: 10 }}>
-              <label style={{ display: "block", marginBottom: 6, fontWeight: 600, color: "#555", fontSize: 12 }}>Address</label>
-              <input type="text" value={formAddress} onChange={(e) => setFormAddress(e.target.value)} style={{ width: "100%", padding: 8, border: "1px solid #ddd", borderRadius: 4, fontSize: 12 }} />
-            </div>
-            <div style={{ marginBottom: 10 }}>
-              <label style={{ display: "block", marginBottom: 6, fontWeight: 600, color: "#555", fontSize: 12 }}>Phone</label>
-              <input type="text" value={formPhone} onChange={(e) => setFormPhone(e.target.value)} style={{ width: "100%", padding: 8, border: "1px solid #ddd", borderRadius: 4, fontSize: 12 }} />
-            </div>
-
-            {formType === "gas" && (
-              <div style={{ marginBottom: 10 }}>
-                <label style={{ display: "block", marginBottom: 6, fontWeight: 600, color: "#555", fontSize: 12 }}>Services (comma-separated)</label>
-                <input
-                  type="text"
-                  value={formServices.join(", ")}
-                  onChange={(e) =>
-                    setFormServices(
-                      e.target.value
-                        .split(",")
-                        .map((s) => s.trim())
-                        .filter((s) => s.length > 0),
-                    )
-                  }
-                  style={{ width: "100%", padding: 8, border: "1px solid #ddd", borderRadius: 4, fontSize: 12 }}
-                  placeholder="e.g., Air, Car Wash, Restroom"
-                />
-              </div>
-            )}
-
-            <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4 }}>Operating Hours</div>
-            <div style={{ display: "flex", gap: 6, marginBottom: 6 }}>
-              <input
-                type="time"
-                step="60"
-                value={formOpenTime}
-                onChange={(e) => setFormOpenTime(e.target.value)}
-                disabled={
-                  unknownTime ||
-                  (formOpenTime === "00:00" && formCloseTime === "23:59")
-                }
-                style={{
-                  flex: 1,
-                  padding: 6,
-                  fontSize: 12,
-                  backgroundColor:
-                    unknownTime ||
-                    (formOpenTime === "00:00" && formCloseTime === "23:59")
-                      ? "#f5f5f5"
-                      : undefined,
-                }}
-              />
-              <input
-                type="time"
-                step="60"
-                value={formCloseTime}
-                onChange={(e) => setFormCloseTime(e.target.value)}
-                disabled={
-                  unknownTime ||
-                  (formOpenTime === "00:00" && formCloseTime === "23:59")
-                }
-                style={{
-                  flex: 1,
-                  padding: 6,
-                  fontSize: 12,
-                  backgroundColor:
-                    unknownTime ||
-                    (formOpenTime === "00:00" && formCloseTime === "23:59")
-                      ? "#f5f5f5"
-                      : undefined,
-                }}
-              />
-            </div>
-            <label
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-                fontSize: 11,
-                marginBottom: 4,
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={
-                  !unknownTime &&
-                  formOpenTime === "00:00" &&
-                  formCloseTime === "23:59"
-                }
-                onChange={(e) => {
-                  const checked = e.target.checked;
-                  if (checked) {
-                    formPrevOpenRef.current = formOpenTime || "08:00";
-                    formPrevCloseRef.current = formCloseTime || "20:00";
-                    setFormOpenTime("00:00");
-                    setFormCloseTime("23:59");
-                    setUnknownTime(false);
-                  } else {
-                    setFormOpenTime(formPrevOpenRef.current || "08:00");
-                    setFormCloseTime(formPrevCloseRef.current || "20:00");
-                  }
-                }}
-                disabled={unknownTime}
-              />
-              Open 24 hours
-            </label>
-            <label
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-                fontSize: 11,
-                marginBottom: 12,
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={unknownTime}
-                onChange={(e) => {
-                  const checked = e.target.checked;
-                  if (checked) {
-                    formPrevOpenRef.current = formOpenTime || "08:00";
-                    formPrevCloseRef.current = formCloseTime || "20:00";
-                  }
-                  setUnknownTime(checked);
-                  if (!checked) {
-                    setFormOpenTime(formPrevOpenRef.current || "08:00");
-                    setFormCloseTime(formPrevCloseRef.current || "20:00");
-                  }
-                }}
-              />
-              Unknown time
-            </label>
-
-            <div style={{ marginBottom: 12 }}>
-              <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4 }}>Images (optional)</div>
-              <input type="file" accept="image/*" multiple onChange={handleImageSelection} style={{ fontSize: 12, width: "100%" }} />
-              {imagePreviewUrls.length > 0 && (
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
-                  {imagePreviewUrls.map((url, idx) => (
-                    <div key={idx} style={{ position: "relative" }}>
-                      <img src={url} alt={`Preview ${idx + 1}`} style={{ width: 60, height: 60, objectFit: "cover", borderRadius: 6, border: "1px solid #ddd" }} />
-                      <button onClick={() => removeImage(idx)} style={{ position: "absolute", top: -6, right: -6, background: "#f44336", color: "white", border: "none", borderRadius: "50%", width: 18, height: 18, cursor: "pointer", fontSize: 10 }}>✖</button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {formMsg && (
-              <div style={{ marginBottom: 10, color: formMsg.type === "success" ? "#2e7d32" : "#d32f2f", fontSize: 12, fontWeight: 600 }}>
-                {formMsg.text}
-              </div>
-            )}
-
-            <div style={{ display: "flex", gap: 8 }}>
-              <button
-                onClick={submitStationForm}
-                disabled={formSubmitting || !formName || !pendingLatLng}
-                style={{ flex: 1, padding: "10px 12px", background: formSubmitting ? "#ccc" : "#4CAF50", color: "white", border: "none", borderRadius: 6, cursor: formSubmitting ? "not-allowed" : "pointer", fontWeight: 700 }}
-              >
-                {formSubmitting ? "⏳ Saving..." : "💾 Save"}
-              </button>
-              <button
-                onClick={() => setAddingMode(false)}
-                style={{ flex: 1, padding: "10px 12px", background: "#999", color: "white", border: "none", borderRadius: 6, cursor: "pointer", fontWeight: 700 }}
-              >
-                ✖️ Cancel
-              </button>
-            </div>
-          </div>
-        </div>
+        <AddPoiModal
+          formType={formType}
+          setFormType={setFormType}
+          formName={formName}
+          setFormName={setFormName}
+          formBrand={formBrand}
+          setFormBrand={setFormBrand}
+          formPrice={formPrice}
+          setFormPrice={setFormPrice}
+          formFuelPrices={formFuelPrices}
+          setFormFuelPrices={setFormFuelPrices}
+          formAddress={formAddress}
+          setFormAddress={setFormAddress}
+          formPhone={formPhone}
+          setFormPhone={setFormPhone}
+          formServices={formServices}
+          setFormServices={setFormServices}
+          formOpenTime={formOpenTime}
+          setFormOpenTime={setFormOpenTime}
+          formCloseTime={formCloseTime}
+          setFormCloseTime={setFormCloseTime}
+          unknownTime={unknownTime}
+          setUnknownTime={setUnknownTime}
+          formPrevOpenRef={formPrevOpenRef}
+          formPrevCloseRef={formPrevCloseRef}
+          imagePreviewUrls={imagePreviewUrls}
+          onImageSelect={handleImageSelection}
+          onRemoveImage={removeImage}
+          formMsg={formMsg}
+          formSubmitting={formSubmitting}
+          canSubmit={Boolean(formName && pendingLatLng)}
+          onSubmit={submitStationForm}
+          onCancel={() => setAddingMode(false)}
+        />
       )}
 
       {/* Toast Notifications — responsive: centered on mobile, top-right on desktop */}

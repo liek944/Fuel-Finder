@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { routingApi, RouteData } from "../api/routingApi";
 import { arrivalNotifications } from "../utils/arrivalNotifications";
 import { backgroundLocation } from "../capacitor/backgroundLocation";
+import { calculateDistance } from "../utils/mapIcons";
 
 export interface RoutableLocation {
   name: string;
@@ -10,25 +11,6 @@ export interface RoutableLocation {
 }
 
 export type LatLngTuple = [number, number];
-
-function calculateDistanceKm(
-  lat1: number,
-  lng1: number,
-  lat2: number,
-  lng2: number,
-): number {
-  const R = 6371; // km
-  const dLat = (lat2 - lat1) * (Math.PI / 180);
-  const dLng = (lng2 - lng1) * (Math.PI / 180);
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1 * (Math.PI / 180)) *
-      Math.cos(lat2 * (Math.PI / 180)) *
-      Math.sin(dLng / 2) *
-      Math.sin(dLng / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
-}
 
 export function useRoute(userPosition: LatLngTuple | null) {
   const [routeData, setRouteData] = useState<RouteData | null>(null);
@@ -167,7 +149,7 @@ export function useRoute(userPosition: LatLngTuple | null) {
   useEffect(() => {
     if (!routeData || !routeStartPosition || !userPosition || !originalCoordsRef.current || originalCoordsRef.current.length === 0) return;
 
-    const distanceKm = calculateDistanceKm(
+    const distanceKm = calculateDistance(
       userPosition[0],
       userPosition[1],
       routeStartPosition[0],
@@ -181,7 +163,7 @@ export function useRoute(userPosition: LatLngTuple | null) {
     let best = Infinity;
     for (let i = lastTrimmedIndexRef.current; i < coords.length; i++) {
       const d =
-        calculateDistanceKm(userPosition[0], userPosition[1], coords[i][0], coords[i][1]) * 1000;
+        calculateDistance(userPosition[0], userPosition[1], coords[i][0], coords[i][1]) * 1000;
       if (d < best) {
         best = d;
       }
@@ -208,7 +190,7 @@ export function useRoute(userPosition: LatLngTuple | null) {
     const searchEnd = Math.min(coords.length, traveledIndex + 15); // Look ahead up to 15 points
 
     for (let i = searchStart; i < searchEnd; i++) {
-      const d = calculateDistanceKm(
+      const d = calculateDistance(
         userPosition[0],
         userPosition[1],
         coords[i][0],

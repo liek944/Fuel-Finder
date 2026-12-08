@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { Polyline, Tooltip } from "react-leaflet";
 import { RouteData } from "../../api/routingApi";
+import { calculateDistance } from "../../utils/mapIcons";
 
 type LatLngTuple = [number, number];
 
@@ -8,25 +9,6 @@ interface RouteDisplayProps {
   routeData: RouteData | null;
   traveledCoordinates?: LatLngTuple[];
   remainingCoordinates?: LatLngTuple[];
-}
-
-function calculateDistanceKm(
-  lat1: number,
-  lng1: number,
-  lat2: number,
-  lng2: number,
-): number {
-  const R = 6371; // km
-  const dLat = (lat2 - lat1) * (Math.PI / 180);
-  const dLng = (lng2 - lng1) * (Math.PI / 180);
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1 * (Math.PI / 180)) *
-      Math.cos(lat2 * (Math.PI / 180)) *
-      Math.sin(dLng / 2) *
-      Math.sin(dLng / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
 }
 
 const RouteDisplay: React.FC<RouteDisplayProps> = ({ 
@@ -43,7 +25,7 @@ const RouteDisplay: React.FC<RouteDisplayProps> = ({
     if (!remainingPath || remainingPath.length < 2) return null;
     let distance = 0;
     for (let i = 0; i < remainingPath.length - 1; i++) {
-      distance += calculateDistanceKm(
+      distance += calculateDistance(
         remainingPath[i][0], remainingPath[i][1],
         remainingPath[i+1][0], remainingPath[i+1][1]
       );

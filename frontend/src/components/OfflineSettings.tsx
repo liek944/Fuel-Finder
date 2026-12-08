@@ -5,7 +5,6 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { offlineStorage, StorageEstimate } from '../utils/offlineStorage';
-import { backgroundSync } from '../utils/backgroundSync';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { OfflineMapDownloader } from './OfflineMapDownloader';
 import { OfflineDataDownloader } from './OfflineDataDownloader';
@@ -20,10 +19,8 @@ interface OfflineSettingsProps {
 export const OfflineSettings: React.FC<OfflineSettingsProps> = ({ isOpen, onClose }) => {
   const { isOnline, isOfflineMode, setOfflineMode } = useOnlineStatus();
   const [storageUsage, setStorageUsage] = useState<StorageEstimate | null>(null);
-  const [pendingSyncCount, setPendingSyncCount] = useState(0);
   const [showMapDownloader, setShowMapDownloader] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
-  const [isSyncing, setIsSyncing] = useState(false);
   const [lastSyncAt, setLastSyncAt] = useState<number | null>(null);
 
   // Load data on mount and updates
@@ -31,9 +28,6 @@ export const OfflineSettings: React.FC<OfflineSettingsProps> = ({ isOpen, onClos
     try {
       const usage = await offlineStorage.getStorageUsage();
       setStorageUsage(usage);
-
-      const syncCount = await backgroundSync.getPendingCount();
-      setPendingSyncCount(syncCount);
 
       const lastSync = await offlineStorage.getMetadata<number>('lastSyncAt');
       setLastSyncAt(lastSync);
@@ -79,21 +73,6 @@ export const OfflineSettings: React.FC<OfflineSettingsProps> = ({ isOpen, onClos
     }
   };
 
-  const handleSync = async () => {
-    if (!isOnline) return;
-    
-    setIsSyncing(true);
-    try {
-      await backgroundSync.forceRetry();
-      await offlineStorage.setMetadata('lastSyncAt', Date.now());
-      await loadData();
-    } catch (error) {
-      console.error('[OfflineSettings] Failed to sync:', error);
-    } finally {
-      setIsSyncing(false);
-    }
-  };
-
   if (!isOpen) return null;
 
   return (
@@ -135,26 +114,6 @@ export const OfflineSettings: React.FC<OfflineSettingsProps> = ({ isOpen, onClos
               </div>
             )}
           </div>
-
-          {/* Sync Queue Card */}
-          {pendingSyncCount > 0 && (
-            <div className="settings-card sync-card">
-              <div className="card-header">
-                <span className="card-icon">🔄</span>
-                <span className="card-title">Pending Sync</span>
-              </div>
-              <p className="sync-message">
-                {pendingSyncCount} action{pendingSyncCount !== 1 ? 's' : ''} waiting to sync
-              </p>
-              <button
-                className="sync-button"
-                onClick={handleSync}
-                disabled={!isOnline || isSyncing}
-              >
-                {isSyncing ? 'Syncing...' : 'Sync Now'}
-              </button>
-            </div>
-          )}
 
           {/* Storage Card */}
           <div className="settings-card">
