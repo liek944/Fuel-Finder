@@ -29,12 +29,15 @@ const upload = multer({
   },
 });
 
+const LOCAL_IMAGES_DIR = path.join(__dirname, "..", "uploads", "images");
+
 // Ensure upload directories exist
 async function ensureUploadDirectories() {
   const dirs = [
-    "uploads/images/stations",
-    "uploads/images/pois",
-    "uploads/images/thumbnails",
+    path.join(LOCAL_IMAGES_DIR, "stations"),
+    path.join(LOCAL_IMAGES_DIR, "pois"),
+    path.join(LOCAL_IMAGES_DIR, "owners"),
+    path.join(LOCAL_IMAGES_DIR, "thumbnails"),
   ];
 
   for (const dir of dirs) {
@@ -47,9 +50,6 @@ async function ensureUploadDirectories() {
     }
   }
 }
-
-// Initialize directories on module load
-ensureUploadDirectories().catch(console.error);
 
 // Process and save image
 async function processAndSaveImage(
@@ -100,9 +100,19 @@ async function processAndSaveImage(
       
       mainImageUrl = mainUpload.url;
       thumbnailUrl = thumbnailUpload.url;
-    } else {
+    } else if (process.env.VERCEL) {
       // No local fallback on serverless - Supabase is required
       throw new Error('Supabase Storage not configured - required for serverless deployment');
+    } else {
+      const folder = `${targetType}s`;
+      const mainDir = path.join(LOCAL_IMAGES_DIR, folder);
+      const thumbDir = path.join(LOCAL_IMAGES_DIR, "thumbnails");
+      await fs.mkdir(mainDir, { recursive: true });
+      await fs.mkdir(thumbDir, { recursive: true });
+      await fs.writeFile(path.join(mainDir, filename), mainImageBuffer);
+      await fs.writeFile(path.join(thumbDir, thumbnailFilename), thumbnailBuffer);
+      mainImageUrl = `/api/images/${folder}/${filename}`;
+      thumbnailUrl = `/api/images/thumbnails/${thumbnailFilename}`;
     }
 
     // Get processed metadata
@@ -269,12 +279,13 @@ async function deleteImage(imageId) {
       } else {
         // Delete from local storage
         const imagePath = path.join(
-          "uploads/images",
+          LOCAL_IMAGES_DIR,
           `${targetType}s`,
           image.filename,
         );
         const thumbnailPath = path.join(
-          "uploads/images/thumbnails",
+          LOCAL_IMAGES_DIR,
+          "thumbnails",
           `thumb_${image.filename}`,
         );
         

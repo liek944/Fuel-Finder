@@ -1,9 +1,10 @@
 const { createClient } = require('@supabase/supabase-js');
+const config = require('../config/environment');
 
 // Initialize Supabase client
-const supabaseUrl = process.env.SUPABASE_URL;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const storageBucket = process.env.SUPABASE_STORAGE_BUCKET || 'station-images';
+const supabaseUrl = config.supabase.url;
+const supabaseServiceKey = config.supabase.serviceRoleKey;
+const storageBucket = config.supabase.storageBucket;
 
 let supabase = null;
 

@@ -1,17 +1,7 @@
 const axios = require('axios');
 const cheerio = require('cheerio');
 const pdf = require('pdf-parse');
-const { Pool } = require('pg');
-
-const dbConfig = {
-  user: process.env.DB_USER || 'postgres',
-  host: process.env.DB_HOST || 'localhost',
-  database: process.env.DB_NAME || 'fuel_finder',
-  password: process.env.DB_PASSWORD || 'password',
-  port: Number(process.env.DB_PORT || 5432),
-  ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
-};
-const pool = new Pool(dbConfig);
+const { pool } = require('../config/database');
 
 const DOE_URL = 'https://www.doe.gov.ph/oil-monitor';
 
@@ -67,7 +57,7 @@ async function parsePdf(pdfUrl) {
     const dataBuffer = Buffer.from(response.data);
     
     const data = await pdf(dataBuffer);
-    const text = data.text;
+    const text = data?.text || '';
     
     // Simple regex to find prices. This is a very basic heuristic.
     // DOE PDFs usually list "Gasoline", "Diesel", "Kerosene" with ranges or averages.
@@ -75,14 +65,23 @@ async function parsePdf(pdfUrl) {
     // In a production scenario, this needs to be heavily tuned to the exact PDF format.
     
     const extractPrice = (fuelName) => {
-      const regex = new RegExp(`${fuelName}[^\\d]*(\\d{2}\\.\\d{2})`, 'i');
+      const regex = new RegExp(`${fuelName}[^\\d]*(\\d{2,3}\\.\\d{2})`, 'i');
       const match = text.match(regex);
       return match ? parseFloat(match[1]) : null;
     };
     
-    const gasoline_price = extractPrice('Gasoline') || extractPrice('RON 95') || extractPrice('RON 91') || extractPrice('RON91') || 60.00;
-    const diesel_price = extractPrice('Diesel') || 55.00;
-    const kerosene_price = extractPrice('Kerosene') || 65.00;
+    const gasoline_price =
+      extractPrice('Gasoline') ??
+      extractPrice('RON 95') ??
+      extractPrice('RON 91') ??
+      extractPrice('RON91');
+    const diesel_price = extractPrice('Diesel');
+    const kerosene_price = extractPrice('Kerosene');
+
+    if (gasoline_price === null && diesel_price === null && kerosene_price === null) {
+      console.warn('Could not extract fuel prices from DOE PDF:', pdfUrl);
+      return null;
+    }
     
     // Extract adjustments (Rollback/Increase) - very heuristic
     const extractAdjustment = (fuelName) => {
@@ -113,7 +112,14 @@ async function parsePdf(pdfUrl) {
  * Store the latest prices in the database
  */
 async function storeDoePrices(prices) {
-  if (!prices) return null;
+  if (
+    !prices ||
+    (prices.gasoline_price == null &&
+      prices.diesel_price == null &&
+      prices.kerosene_price == null)
+  ) {
+    return null;
+  }
   
   try {
     const query = `
@@ -143,24 +149,38 @@ async function notifyOwners(priceUpdateId, prices) {
   const { getDoePriceUpdateEmailTemplate } = require('./emailTemplates');
   
   try {
-    // 1. Get all owners
-    const ownersRes = await pool.query(`SELECT id, email, display_name FROM users WHERE role = 'owner' AND is_active = true`);
+    // 1. Get all active owners
+    const ownersRes = await pool.query(
+      `SELECT id, name, contact_person, email FROM owners WHERE is_active = TRUE`
+    );
     const owners = ownersRes.rows;
     
     console.log(`Sending DOE updates to ${owners.length} owners...`);
     
-    const message = `New DOE Fuel Prices released! Gasoline: ₱${prices.gasoline_price}, Diesel: ₱${prices.diesel_price}. Please update your station prices.`;
+    const priceParts = [
+      prices.gasoline_price != null ? `Gasoline: ₱${prices.gasoline_price}` : null,
+      prices.diesel_price != null ? `Diesel: ₱${prices.diesel_price}` : null,
+      prices.kerosene_price != null ? `Kerosene: ₱${prices.kerosene_price}` : null,
+    ].filter(Boolean);
+    const message = `New DOE Fuel Prices released! ${priceParts.join(', ')}. Please update your station prices.`;
     
     for (const owner of owners) {
       // 2. Create in-app notification
-      await pool.query(`
-        INSERT INTO owner_notifications (owner_id, type, title, message)
-        VALUES ($1, $2, $3, $4)
-      `, [owner.id, 'doe_price_update', 'DOE Weekly Price Update', message]);
+      await pool.query(
+        `INSERT INTO owner_notifications (owner_id, type, title, message, link_url) VALUES ($1, $2, $3, $4, $5)`,
+        [owner.id, 'doe_price_update', 'DOE Weekly Price Update', message, prices.pdf_url || null]
+      );
       
-      // 3. Send email
-      const { subject, html } = getDoePriceUpdateEmailTemplate(owner.display_name || 'Owner', prices);
-      await sendEmail({ to: owner.email, subject, html });
+      // 3. Send email if owner has an address configured
+      if (owner.email) {
+        try {
+          const ownerName = owner.contact_person || owner.name || 'Owner';
+          const { subject, html } = getDoePriceUpdateEmailTemplate(ownerName, prices);
+          await sendEmail({ to: owner.email, subject, html });
+        } catch (emailError) {
+          console.error(`Error emailing owner ${owner.id}:`, emailError.message);
+        }
+      }
     }
     
     console.log('Notifications sent successfully.');
@@ -199,5 +219,7 @@ async function runDoeScraper() {
 module.exports = {
   runDoeScraper,
   getLatestPdfUrl,
-  parsePdf
+  parsePdf,
+  storeDoePrices,
+  notifyOwners
 };

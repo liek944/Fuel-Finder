@@ -239,15 +239,15 @@ function getDoePriceUpdateEmailTemplate(ownerName, prices) {
                 <table style="width: 100%; border-collapse: collapse;">
                   <tr>
                     <td style="padding: 8px 0; color: #4b5563; font-weight: 600;">Gasoline</td>
-                    <td style="padding: 8px 0; text-align: right; color: #111827; font-weight: bold;">₱${prices.gasoline_price} <span style="color: ${prices.gasoline_adjustment < 0 ? '#16a34a' : '#dc2626'}; font-size: 12px;">(${prices.gasoline_adjustment > 0 ? '+' : ''}${prices.gasoline_adjustment})</span></td>
+                    <td style="padding: 8px 0; text-align: right; color: #111827; font-weight: bold;">${prices.gasoline_price != null ? `₱${prices.gasoline_price}` : 'N/A'} <span style="color: ${prices.gasoline_adjustment < 0 ? '#16a34a' : '#dc2626'}; font-size: 12px;">(${prices.gasoline_adjustment > 0 ? '+' : ''}${prices.gasoline_adjustment})</span></td>
                   </tr>
                   <tr>
                     <td style="padding: 8px 0; color: #4b5563; font-weight: 600;">Diesel</td>
-                    <td style="padding: 8px 0; text-align: right; color: #111827; font-weight: bold;">₱${prices.diesel_price} <span style="color: ${prices.diesel_adjustment < 0 ? '#16a34a' : '#dc2626'}; font-size: 12px;">(${prices.diesel_adjustment > 0 ? '+' : ''}${prices.diesel_adjustment})</span></td>
+                    <td style="padding: 8px 0; text-align: right; color: #111827; font-weight: bold;">${prices.diesel_price != null ? `₱${prices.diesel_price}` : 'N/A'} <span style="color: ${prices.diesel_adjustment < 0 ? '#16a34a' : '#dc2626'}; font-size: 12px;">(${prices.diesel_adjustment > 0 ? '+' : ''}${prices.diesel_adjustment})</span></td>
                   </tr>
                   <tr>
                     <td style="padding: 8px 0; color: #4b5563; font-weight: 600;">Kerosene</td>
-                    <td style="padding: 8px 0; text-align: right; color: #111827; font-weight: bold;">₱${prices.kerosene_price} <span style="color: ${prices.kerosene_adjustment < 0 ? '#16a34a' : '#dc2626'}; font-size: 12px;">(${prices.kerosene_adjustment > 0 ? '+' : ''}${prices.kerosene_adjustment})</span></td>
+                    <td style="padding: 8px 0; text-align: right; color: #111827; font-weight: bold;">${prices.kerosene_price != null ? `₱${prices.kerosene_price}` : 'N/A'} <span style="color: ${prices.kerosene_adjustment < 0 ? '#16a34a' : '#dc2626'}; font-size: 12px;">(${prices.kerosene_adjustment > 0 ? '+' : ''}${prices.kerosene_adjustment})</span></td>
                   </tr>
                 </table>
               </div>
