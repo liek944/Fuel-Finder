@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS owner_notifications (
     
     CONSTRAINT fk_notification_owner 
         FOREIGN KEY (owner_id) 
-        REFERENCES users(id) -- Assuming owners are in 'users' table, wait let me check the table name... I think it's users or owner_profiles.
+        REFERENCES owners(id)
         ON DELETE CASCADE
 );
 

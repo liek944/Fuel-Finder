@@ -21,12 +21,14 @@ console.log(`🔑 ADMIN_API_KEY configured: ${config.adminApiKey ? `"${config.ad
     console.log("✅ Database connection successful");
 
     // Test Supabase connection if configured
-    if (config.supabase.url && config.supabase.anonKey) {
+    if (config.supabase.url && config.supabase.serviceRoleKey) {
       const supabaseResult = await verifySupabaseConnection();
       console.log(`🪣 Supabase storage: ${supabaseResult.connected ? "✅ Connected" : "❌ Not available"}`);
-      if (!supabaseResult.connected && supabaseResult.error) {
-        console.log(`   Error: ${supabaseResult.error}`);
+      if (!supabaseResult.connected && supabaseResult.message) {
+        console.log(`   Error: ${supabaseResult.message}`);
       }
+    } else if (process.env.VERCEL) {
+      console.log("🪣 Supabase storage: Not configured (required on Vercel)");
     } else {
       console.log("🪣 Supabase storage: Not configured (using local storage)");
     }

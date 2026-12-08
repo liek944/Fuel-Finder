@@ -26,6 +26,7 @@ function transformStationData(stations) {
       processedImages = station.images.map((img) => {
         // Generate URLs for each image
         const localUrl = getImageUrl(img.filename, "stations");
+        const localThumbnailUrl = getImageUrl(`thumb_${img.filename}`, "thumbnails");
         const supabaseUrl = isSupabaseStorageAvailable()
           ? getSupabaseImageUrl(`stations/${img.filename}`)
           : null;
@@ -36,7 +37,7 @@ function transformStationData(stations) {
         return {
           ...img,
           url: supabaseUrl || localUrl, // Prefer Supabase URL if available
-          thumbnailUrl: supabaseThumbnailUrl || supabaseUrl || localUrl,
+          thumbnailUrl: supabaseThumbnailUrl || supabaseUrl || localThumbnailUrl,
         };
       });
 
@@ -78,6 +79,7 @@ function transformPoiData(pois) {
       processedImages = poi.images.map((img) => {
         // Generate URLs for each image
         const localUrl = getImageUrl(img.filename, "pois");
+        const localThumbnailUrl = getImageUrl(`thumb_${img.filename}`, "thumbnails");
         const supabaseUrl = isSupabaseStorageAvailable()
           ? getSupabaseImageUrl(`pois/${img.filename}`)
           : null;
@@ -88,7 +90,7 @@ function transformPoiData(pois) {
         return {
           ...img,
           url: supabaseUrl || localUrl, // Prefer Supabase URL if available
-          thumbnailUrl: supabaseThumbnailUrl || supabaseUrl || localUrl,
+          thumbnailUrl: supabaseThumbnailUrl || supabaseUrl || localThumbnailUrl,
         };
       });
 
