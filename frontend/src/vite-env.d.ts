@@ -2,7 +2,7 @@
 
 interface ImportMetaEnv {
   readonly VITE_API_BASE_URL: string
-  // Add other env variables here as needed
+  readonly VITE_INCLUDE_ADMIN?: string
 }
 
 interface ImportMeta {

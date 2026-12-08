@@ -164,8 +164,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           'react-vendor': ['react', 'react-dom', 'react-router-dom'],
-          'map-vendor': ['leaflet', 'react-leaflet'],
-          'turf-vendor': ['@turf/turf', '@turf/simplify']
+          'map-vendor': ['leaflet', 'react-leaflet']
         }
       }
     }

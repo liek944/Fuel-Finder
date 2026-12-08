@@ -6,35 +6,13 @@
  */
 
 import type { RouteData } from '../api/routingApi';
+import { calculateDistance } from './mapIcons';
 
 // Average driving speed in km/h for duration estimation
 const AVERAGE_DRIVING_SPEED_KMH = 40;
 
 // Number of interpolation points for the simplified route
 const INTERPOLATION_POINTS = 5;
-
-/**
- * Calculate Haversine distance between two points in meters
- */
-function haversineDistance(
-  lat1: number,
-  lon1: number,
-  lat2: number,
-  lon2: number
-): number {
-  const R = 6371e3; // Earth's radius in meters
-  const φ1 = (lat1 * Math.PI) / 180;
-  const φ2 = (lat2 * Math.PI) / 180;
-  const Δφ = ((lat2 - lat1) * Math.PI) / 180;
-  const Δλ = ((lon2 - lon1) * Math.PI) / 180;
-
-  const a =
-    Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
-    Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-
-  return R * c;
-}
 
 /**
  * Interpolate points between start and end for a smoother line
@@ -95,8 +73,8 @@ export function generateSimplifiedRoute(
   endLat: number,
   endLng: number
 ): RouteData {
-  // Calculate straight-line distance
-  const straightLineDistance = haversineDistance(startLat, startLng, endLat, endLng);
+  // Calculate straight-line distance in meters
+  const straightLineDistance = calculateDistance(startLat, startLng, endLat, endLng) * 1000;
   
   // Estimate road distance and duration
   const estimatedDistance = estimateRoadDistance(straightLineDistance);

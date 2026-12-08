@@ -11,6 +11,7 @@
 
 import type { Station, POI } from '../types/station.types';
 import type { RouteData } from '../api/routingApi';
+import { calculateDistance } from './mapIcons';
 
 // Database configuration
 const DB_NAME = 'FuelFinderOffline';
@@ -59,15 +60,6 @@ export interface MapTileMetadata {
   tileCount: number;
   downloadedAt: number;
   sizeBytes: number;
-}
-
-export interface SyncOperation {
-  id: string;
-  type: 'priceReport' | 'review' | 'donation';
-  data: Record<string, unknown>;
-  createdAt: number;
-  retryCount: number;
-  lastRetryAt?: number;
 }
 
 export interface LatLngBounds {
@@ -256,12 +248,12 @@ class OfflineStorageManager {
         // Filter by radius if provided
         if (options?.lat !== undefined && options?.lng !== undefined && options?.radiusMeters) {
           stations = stations.filter((station) => {
-            const distance = this.haversineDistance(
+            const distance = calculateDistance(
               options.lat!,
               options.lng!,
               station.location.lat,
               station.location.lng
-            );
+            ) * 1000;
             return distance <= options.radiusMeters!;
           });
         }
@@ -401,12 +393,12 @@ class OfflineStorageManager {
         // Filter by radius if provided
         if (options?.lat !== undefined && options?.lng !== undefined && options?.radiusMeters) {
           pois = pois.filter((poi) => {
-            const distance = this.haversineDistance(
+            const distance = calculateDistance(
               options.lat!,
               options.lng!,
               poi.location.lat,
               poi.location.lng
-            );
+            ) * 1000;
             return distance <= options.radiusMeters!;
           });
         }
@@ -575,9 +567,9 @@ class OfflineStorageManager {
           
           const [, cachedStartLat, cachedStartLng, cachedEndLat, cachedEndLng] = match.map(Number);
           
-          // Check if start and end are within tolerance
-          const startDistance = this.haversineDistance(startLat, startLng, cachedStartLat, cachedStartLng);
-          const endDistance = this.haversineDistance(endLat, endLng, cachedEndLat, cachedEndLng);
+          // Check if start and end are within tolerance (meters)
+          const startDistance = calculateDistance(startLat, startLng, cachedStartLat, cachedStartLng) * 1000;
+          const endDistance = calculateDistance(endLat, endLng, cachedEndLat, cachedEndLng) * 1000;
           
           if (startDistance <= tolerance && endDistance <= tolerance) {
             console.log(`[OfflineStorage] Nearby route found (start: ${Math.round(startDistance)}m, end: ${Math.round(endDistance)}m): ${cached.key}`);
@@ -699,122 +691,6 @@ class OfflineStorageManager {
     });
   }
 
-  // ==================== SYNC QUEUE ====================
-
-  /**
-   * Add operation to sync queue
-   */
-  async addToSyncQueue(operation: Omit<SyncOperation, 'id' | 'createdAt' | 'retryCount'>): Promise<string> {
-    const db = await this.ensureDB();
-    
-    const syncOp: SyncOperation = {
-      id: `sync_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-      createdAt: Date.now(),
-      retryCount: 0,
-      ...operation,
-    };
-
-    return new Promise((resolve, reject) => {
-      const transaction = db.transaction([STORES.SYNC_QUEUE], 'readwrite');
-      const store = transaction.objectStore(STORES.SYNC_QUEUE);
-      const request = store.add(syncOp);
-
-      request.onsuccess = () => {
-        console.log(`[OfflineStorage] Added to sync queue: ${syncOp.id}`);
-        resolve(syncOp.id);
-      };
-
-      request.onerror = () => {
-        console.error('[OfflineStorage] Failed to add to sync queue:', request.error);
-        reject(request.error);
-      };
-    });
-  }
-
-  /**
-   * Get all pending sync operations
-   */
-  async getPendingSyncOperations(): Promise<SyncOperation[]> {
-    const db = await this.ensureDB();
-
-    return new Promise((resolve, reject) => {
-      const transaction = db.transaction([STORES.SYNC_QUEUE], 'readonly');
-      const store = transaction.objectStore(STORES.SYNC_QUEUE);
-      const request = store.getAll();
-
-      request.onsuccess = () => {
-        const operations = request.result || [];
-        operations.sort((a, b) => a.createdAt - b.createdAt);
-        resolve(operations);
-      };
-
-      request.onerror = () => reject(request.error);
-    });
-  }
-
-  /**
-   * Update sync operation retry count
-   */
-  async updateSyncOperationRetry(id: string): Promise<void> {
-    const db = await this.ensureDB();
-
-    return new Promise((resolve, reject) => {
-      const transaction = db.transaction([STORES.SYNC_QUEUE], 'readwrite');
-      const store = transaction.objectStore(STORES.SYNC_QUEUE);
-      const getRequest = store.get(id);
-
-      getRequest.onsuccess = () => {
-        const operation = getRequest.result as SyncOperation;
-        if (operation) {
-          operation.retryCount++;
-          operation.lastRetryAt = Date.now();
-          store.put(operation);
-          resolve();
-        } else {
-          reject(new Error('Sync operation not found'));
-        }
-      };
-
-      getRequest.onerror = () => reject(getRequest.error);
-    });
-  }
-
-  /**
-   * Remove sync operation (after successful sync)
-   */
-  async removeSyncOperation(id: string): Promise<void> {
-    const db = await this.ensureDB();
-
-    return new Promise((resolve, reject) => {
-      const transaction = db.transaction([STORES.SYNC_QUEUE], 'readwrite');
-      const store = transaction.objectStore(STORES.SYNC_QUEUE);
-      const request = store.delete(id);
-
-      request.onsuccess = () => {
-        console.log(`[OfflineStorage] Removed from sync queue: ${id}`);
-        resolve();
-      };
-
-      request.onerror = () => reject(request.error);
-    });
-  }
-
-  /**
-   * Get sync queue count
-   */
-  async getSyncQueueCount(): Promise<number> {
-    const db = await this.ensureDB();
-
-    return new Promise((resolve, reject) => {
-      const transaction = db.transaction([STORES.SYNC_QUEUE], 'readonly');
-      const store = transaction.objectStore(STORES.SYNC_QUEUE);
-      const request = store.count();
-
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-  }
-
   // ==================== METADATA ====================
 
   /**
@@ -858,7 +734,7 @@ class OfflineStorageManager {
    * Get storage usage estimate
    */
   async getStorageUsage(): Promise<StorageEstimate> {
-    const db = await this.ensureDB();
+    await this.ensureDB();
 
     const estimate: StorageEstimate = {
       stations: { count: 0, sizeBytes: 0 },
@@ -873,7 +749,6 @@ class OfflineStorageManager {
     estimate.stations.count = await this.getStationCount();
     estimate.pois.count = await this.getPOICount();
     estimate.routes.count = await this.getRouteCount();
-    estimate.syncQueue.count = await this.getSyncQueueCount();
 
     // Get map tiles metadata
     const mapTiles = await this.getAllMapTileMetadata();
@@ -1024,31 +899,6 @@ class OfflineStorageManager {
     if (minutes < 60) return `${minutes} minute${minutes !== 1 ? 's' : ''} ago`;
     if (hours < 24) return `${hours} hour${hours !== 1 ? 's' : ''} ago`;
     return `${days} day${days !== 1 ? 's' : ''} ago`;
-  }
-
-  // ==================== UTILITIES ====================
-
-  /**
-   * Calculate Haversine distance between two points
-   */
-  private haversineDistance(
-    lat1: number,
-    lon1: number,
-    lat2: number,
-    lon2: number
-  ): number {
-    const R = 6371e3; // Earth's radius in meters
-    const φ1 = (lat1 * Math.PI) / 180;
-    const φ2 = (lat2 * Math.PI) / 180;
-    const Δφ = ((lat2 - lat1) * Math.PI) / 180;
-    const Δλ = ((lon2 - lon1) * Math.PI) / 180;
-
-    const a =
-      Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
-      Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-
-    return R * c;
   }
 }
 
