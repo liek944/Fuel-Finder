@@ -4,7 +4,6 @@ import {
   Routes,
   Route,
   Navigate,
-  Link,
 } from "react-router-dom";
 import MainApp from "./components/MainApp";
 import AdminPortalContainer from "./components/admin/AdminPortalContainer";

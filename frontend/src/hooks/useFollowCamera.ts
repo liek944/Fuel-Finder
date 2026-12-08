@@ -66,7 +66,7 @@ export function useFollowCamera({
     const onInteractStart = (e: L.LeafletEvent) => {
       // Ignore events from bottom sheet or other non-map interactions
       // Check if the event originated from an element with bottom sheet classes
-      const target = (e.originalEvent as any)?.target;
+      const target = ((e as L.LeafletEvent & { originalEvent?: Event }).originalEvent?.target ?? null) as HTMLElement | null;
       if (target && target.closest) {
         const isBottomSheet = target.closest('.map-bottom-sheet');
         const isBottomSheetBackdrop = target.closest('.map-bottom-sheet-backdrop');

@@ -278,7 +278,12 @@ export const ExportExample: React.FC = () => {
     <div>
       <h3>Export Example</h3>
       <p>Export trip data to GeoJSON or CSV format</p>
-      {/* Add trip selector and export buttons */}
+      <button type="button" onClick={() => exportToGeoJSON('example-trip')}>
+        Export GeoJSON
+      </button>
+      <button type="button" onClick={() => exportToCSV('example-trip')}>
+        Export CSV
+      </button>
     </div>
   );
 };

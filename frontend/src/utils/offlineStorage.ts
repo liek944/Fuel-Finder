@@ -858,7 +858,7 @@ class OfflineStorageManager {
    * Get storage usage estimate
    */
   async getStorageUsage(): Promise<StorageEstimate> {
-    const db = await this.ensureDB();
+    await this.ensureDB();
 
     const estimate: StorageEstimate = {
       stations: { count: 0, sizeBytes: 0 },

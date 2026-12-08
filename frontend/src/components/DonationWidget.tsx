@@ -32,7 +32,7 @@ const DonationWidget: React.FC<DonationWidgetProps> = ({ onClose }) => {
   const [donorEmail, setDonorEmail] = useState<string>('');
   const [cause, setCause] = useState<string>('ambulance');
   const [notes, setNotes] = useState<string>('');
-  const [loading, setLoading] = useState<boolean>(false);
+  const [loading] = useState<boolean>(false);
   const [stats, setStats] = useState<DonationStats | null>(null);
   const [recentDonations, setRecentDonations] = useState<RecentDonation[]>([]);
   const [showRecent, setShowRecent] = useState<boolean>(false);

@@ -4,7 +4,28 @@
  */
 
 const ownerManagementService = require('../services/ownerManagementService');
+const config = require('../config/environment');
 const logger = require('../utils/logger');
+
+/**
+ * Build the public portal URL for a station owner domain without hardcoding a legacy host.
+ */
+function buildOwnerPortalUrl(domain) {
+  const safeDomain = encodeURIComponent(String(domain || '').trim());
+  const urlTemplate = (process.env.OWNER_PORTAL_URL_TEMPLATE || config.ownerPortal.urlTemplate || '').trim();
+  if (urlTemplate) {
+    return urlTemplate.includes('{domain}')
+      ? urlTemplate.replace(/\{domain\}/g, safeDomain)
+      : `${urlTemplate.replace(/\/$/, '')}/${safeDomain}`;
+  }
+
+  const baseDomain = (process.env.OWNER_PORTAL_BASE_DOMAIN || config.ownerPortal.baseDomain || '').trim();
+  if (baseDomain) {
+    return `https://${safeDomain}.${baseDomain.replace(/^\.+/, '')}`;
+  }
+
+  return `https://${safeDomain}-portal.netlify.app`;
+}
 
 /**
  * GET /api/admin/owners
@@ -102,7 +123,7 @@ async function createOwner(req, res) {
         ...owner,
         stations: assignedStations
       },
-      portal_url: `https://${owner.domain}.fuelfinder.com`
+      portal_url: buildOwnerPortalUrl(owner.domain)
     });
   } catch (error) {
     logger.error('Error creating owner:', error);
@@ -303,6 +324,7 @@ async function uploadOwnerLogo(req, res) {
 }
 
 module.exports = {
+  buildOwnerPortalUrl,
   getAllOwners,
   getOwnerById,
   createOwner,

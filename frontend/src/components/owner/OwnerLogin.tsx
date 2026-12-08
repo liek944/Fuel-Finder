@@ -18,11 +18,17 @@ interface OwnerDomain {
   domain: string;
 }
 
-const OwnerLogin: React.FC = () => {
+interface OwnerLoginProps {
+  subdomain?: string;
+}
+
+const OwnerLogin: React.FC<OwnerLoginProps> = ({ subdomain: initialSubdomain }) => {
   // Subdomain selection
   const [availableDomains, setAvailableDomains] = useState<OwnerDomain[]>([]);
   const [domainsLoading, setDomainsLoading] = useState(true);
-  const [subdomain, setSubdomain] = useState(() => localStorage.getItem('owner_subdomain') || '');
+  const [subdomain, setSubdomain] = useState(
+    () => initialSubdomain || localStorage.getItem('owner_subdomain') || ''
+  );
   const [orgRequired, setOrgRequired] = useState(false);
 
   // Login method state — magic link is the default
@@ -54,6 +60,13 @@ const OwnerLogin: React.FC = () => {
       navigate('/owner/dashboard');
     }
   }, []);
+
+  // Keep subdomain in sync when passed from host-based routing
+  useEffect(() => {
+    if (initialSubdomain) {
+      setSubdomain(initialSubdomain);
+    }
+  }, [initialSubdomain]);
 
   // Fetch available domains on mount
   useEffect(() => {

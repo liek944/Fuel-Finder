@@ -15,7 +15,8 @@ import {
   CreateOwnerInput,
   UpdateOwnerInput
 } from '../../../api/ownerManagementApi';
-import OwnerForm from './OwnerForm';
+import OwnerForm, { OwnerFormSubmitData } from './OwnerForm';
+import { getOwnerPortalUrl } from '../../../utils/api';
 import './OwnerManagement.css';
 
 interface OwnerManagementProps {
@@ -150,7 +151,11 @@ const OwnerManagement: React.FC<OwnerManagementProps> = ({ adminApiKey }) => {
             <OwnerForm
               owner={editingOwner}
               unassignedStations={unassignedStations}
-              onSubmit={editingOwner ? handleUpdate : handleCreate}
+              onSubmit={(data: OwnerFormSubmitData) =>
+                editingOwner
+                  ? handleUpdate(data as UpdateOwnerInput)
+                  : handleCreate(data as CreateOwnerInput & { logo?: { base64: string; filename: string } })
+              }
               onCancel={handleFormClose}
             />
           </div>
@@ -190,7 +195,7 @@ const OwnerManagement: React.FC<OwnerManagementProps> = ({ adminApiKey }) => {
                     <code>{owner.domain}</code>
                     <div className="owner-portal-link">
                       <a 
-                        href={`https://${owner.domain}.fuelfinder.com`} 
+                        href={getOwnerPortalUrl(owner.domain)} 
                         target="_blank" 
                         rel="noopener noreferrer"
                       >

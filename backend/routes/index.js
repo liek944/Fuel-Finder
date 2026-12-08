@@ -20,6 +20,7 @@ const savedStationsRoutes = require("./savedStationsRoutes");
 const regionalPricesRoutes = require("./regionalPrices");
 const notificationRoutes = require("./notificationRoutes");
 const doeRoutes = require("./doeRoutes");
+const contactRoutes = require("./contactRoutes");
 
 // Register routes
 router.use("/stations", stationRoutes);
@@ -34,6 +35,7 @@ router.use("/saved-stations", savedStationsRoutes);
 router.use("/regional-prices", regionalPricesRoutes);
 router.use("/notifications", notificationRoutes);
 router.use("/doe", doeRoutes);
+router.use("/contact", contactRoutes);
 
 // Health and stats routes
 router.use("/", healthRoutes);

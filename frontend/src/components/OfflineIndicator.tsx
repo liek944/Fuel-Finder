@@ -6,6 +6,7 @@
 import React from 'react';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { formatRelativeTime } from '../utils/dataFreshness';
+import { getApiUrl } from '../utils/api';
 import './OfflineIndicator.css';
 
 interface OfflineIndicatorProps {
@@ -33,10 +34,12 @@ export const OfflineIndicator: React.FC<OfflineIndicatorProps> = ({
     if (onRetryConnection) {
       onRetryConnection();
     } else {
-      // Simple retry by fetching a small resource
+      // Simple retry by fetching health endpoint on configured API base URL
       try {
-        await fetch('/api/health', { method: 'HEAD', cache: 'no-store' });
-        window.location.reload();
+        const res = await fetch(getApiUrl('/api/health'), { method: 'HEAD', cache: 'no-store' });
+        if (res.ok) {
+          window.location.reload();
+        }
       } catch {
         // Still offline
       }
