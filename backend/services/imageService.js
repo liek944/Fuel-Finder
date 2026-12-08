@@ -3,7 +3,7 @@ const sharp = require("sharp");
 const path = require("path");
 const fs = require("fs").promises;
 const { v4: uuidv4 } = require("uuid");
-const { pool } = require("../database/db");
+const { pool } = require("../config/database");
 const {
   uploadImageToSupabase,
   deleteImageFromSupabase,

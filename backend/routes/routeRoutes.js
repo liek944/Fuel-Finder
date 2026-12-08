@@ -9,10 +9,15 @@ const axios = require("axios");
 const dns = require("dns");
 const http = require("http");
 const https = require("https");
+const { LRUCache } = require("lru-cache");
 
-// Simple in-memory cache for routes
-const routeCache = new Map();
+// Bounded LRU cache for routes (auto-evicts expired and least-recently-used entries)
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const CACHE_MAX_ENTRIES = 500;
+const routeCache = new LRUCache({
+  max: CACHE_MAX_ENTRIES,
+  ttl: CACHE_TTL_MS,
+});
 const OSRM_TIMEOUT_MS = 15000; // 15 second timeout
 
 /**
@@ -28,23 +33,14 @@ function getRouteCacheKey(startLat, startLng, endLat, endLng) {
  * Get cached route if available and not expired
  */
 function getCached(key) {
-  const cached = routeCache.get(key);
-  if (!cached) return null;
-  if (Date.now() - cached.timestamp > CACHE_TTL_MS) {
-    routeCache.delete(key);
-    return null;
-  }
-  return cached.data;
+  return routeCache.get(key) ?? null;
 }
 
 /**
  * Set route in cache
  */
 function setCached(key, data) {
-  routeCache.set(key, {
-    data,
-    timestamp: Date.now(),
-  });
+  routeCache.set(key, data);
 }
 
 /**
@@ -271,5 +267,7 @@ router.get("/", async (req, res) => {
     });
   }
 });
+
+router.routeCache = routeCache;
 
 module.exports = router;

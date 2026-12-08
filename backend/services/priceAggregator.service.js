@@ -1,6 +1,6 @@
 const axios = require('axios');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
-const { pool } = require('../database/db'); // Using existing db pool
+const { pool } = require('../config/database'); // Shared database pool
 
 // Initialize Gemini
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || 'dummy_key');

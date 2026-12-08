@@ -21,6 +21,7 @@ const regionalPricesRoutes = require("./regionalPrices");
 const notificationRoutes = require("./notificationRoutes");
 const doeRoutes = require("./doeRoutes");
 const contactRoutes = require("./contactRoutes");
+const cronRoutes = require("./cronRoutes");
 
 // Register routes
 router.use("/stations", stationRoutes);
@@ -36,6 +37,7 @@ router.use("/regional-prices", regionalPricesRoutes);
 router.use("/notifications", notificationRoutes);
 router.use("/doe", doeRoutes);
 router.use("/contact", contactRoutes);
+router.use("/cron", cronRoutes);
 
 // Health and stats routes
 router.use("/", healthRoutes);

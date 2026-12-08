@@ -1,48 +1,15 @@
 /**
  * Rate Limiting Middleware
- * Implements per-IP rate limiting with fixed window algorithm
+ * Implements per-IP rate limiting with a bounded LRU fixed-window cache
  */
 
+const { LRUCache } = require("lru-cache");
 const config = require("../config/environment");
 
-// Simple in-memory rate limiter (per-IP, fixed window)
-const rlBuckets = new Map(); // ip -> { count, reset }
+const DEFAULT_MAX_BUCKETS = 10000;
 
-function rateLimit(req, res, next) {
-  try {
-    const key =
-      req.ip ||
-      req.headers["x-forwarded-for"] ||
-      req.connection.remoteAddress ||
-      "unknown";
-    const now = Date.now();
-    let bucket = rlBuckets.get(key);
-    
-    if (!bucket || now > bucket.reset) {
-      bucket = { count: 1, reset: now + config.rateLimit.windowMs };
-    } else {
-      bucket.count += 1;
-    }
-    rlBuckets.set(key, bucket);
-
-    const remaining = Math.max(0, config.rateLimit.max - bucket.count);
-    const retryAfterSec = Math.ceil(Math.max(0, bucket.reset - now) / 1000);
-
-    res.setHeader("X-RateLimit-Limit", String(config.rateLimit.max));
-    res.setHeader("X-RateLimit-Remaining", String(Math.max(0, remaining)));
-    res.setHeader("X-RateLimit-Reset", String(Math.floor(bucket.reset / 1000)));
-
-    if (bucket.count > config.rateLimit.max) {
-      res.setHeader("Retry-After", String(retryAfterSec));
-      return res.status(429).json({
-        error: "Rate limit exceeded",
-        message: `Too many requests. Try again in ${retryAfterSec}s`,
-      });
-    }
-    next();
-  } catch (e) {
-    next();
-  }
+function getClientKey(req) {
+  return req.ip || req.socket?.remoteAddress || "unknown";
 }
 
 /**
@@ -50,55 +17,68 @@ function rateLimit(req, res, next) {
  * @param {Object} options - Rate limiter configuration
  * @param {number} options.windowMs - Time window in milliseconds
  * @param {number} options.max - Maximum number of requests in the window
- * @param {string} options.message - Custom error message
+ * @param {string|Function} options.message - Custom error message or (retryAfterSec) => string
+ * @param {number} options.maxEntries - Maximum tracked IPs before LRU eviction
  * @returns {Function} Express middleware function
  */
 function createRateLimiter(options = {}) {
-  const { 
-    windowMs = config.rateLimit.windowMs, 
+  const {
+    windowMs = config.rateLimit.windowMs,
     max = config.rateLimit.max,
-    message = "Too many requests, please try again later"
+    message = "Too many requests, please try again later",
+    maxEntries = DEFAULT_MAX_BUCKETS,
   } = options;
-  
-  const buckets = new Map(); // Separate bucket for this limiter
-  
-  return function customRateLimit(req, res, next) {
+
+  // shortcut: per-process LRU cache resets across Vercel serverless instances; upgrade to Redis if distributed rate limiting is needed
+  const buckets = new LRUCache({
+    max: maxEntries,
+    ttl: windowMs,
+  });
+
+  function customRateLimit(req, res, next) {
     try {
-      const key =
-        req.ip ||
-        req.headers["x-forwarded-for"] ||
-        req.connection.remoteAddress ||
-        "unknown";
+      const key = getClientKey(req);
       const now = Date.now();
       let bucket = buckets.get(key);
-      
+
       if (!bucket || now > bucket.reset) {
         bucket = { count: 1, reset: now + windowMs };
       } else {
         bucket.count += 1;
       }
-      buckets.set(key, bucket);
+
+      const ttlRemaining = Math.max(1, bucket.reset - now);
+      buckets.set(key, bucket, { ttl: ttlRemaining });
 
       const remaining = Math.max(0, max - bucket.count);
       const retryAfterSec = Math.ceil(Math.max(0, bucket.reset - now) / 1000);
 
       res.setHeader("X-RateLimit-Limit", String(max));
-      res.setHeader("X-RateLimit-Remaining", String(Math.max(0, remaining)));
+      res.setHeader("X-RateLimit-Remaining", String(remaining));
       res.setHeader("X-RateLimit-Reset", String(Math.floor(bucket.reset / 1000)));
 
       if (bucket.count > max) {
         res.setHeader("Retry-After", String(retryAfterSec));
         return res.status(429).json({
           error: "Rate limit exceeded",
-          message: message,
+          message: typeof message === "function" ? message(retryAfterSec) : message,
         });
       }
       next();
     } catch (e) {
       next();
     }
-  };
+  }
+
+  customRateLimit.buckets = buckets;
+  return customRateLimit;
 }
+
+const rateLimit = createRateLimiter({
+  windowMs: config.rateLimit.windowMs,
+  max: config.rateLimit.max,
+  message: (retryAfterSec) => `Too many requests. Try again in ${retryAfterSec}s`,
+});
 
 module.exports = rateLimit;
 module.exports.createRateLimiter = createRateLimiter;

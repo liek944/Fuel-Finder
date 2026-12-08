@@ -20,8 +20,8 @@ const apiRoutes = require("./routes");
 // Create Express application
 const app = express();
 
-// Trust proxy - REQUIRED for AWS EC2 behind reverse proxy/load balancer
-app.set("trust proxy", true);
+// Trust exactly 1 reverse proxy hop (EC2 load balancer / Vercel edge) so clients cannot spoof X-Forwarded-For
+app.set("trust proxy", 1);
 
 // Middleware setup - CORS with explicit allowed origins
 const normalizeOrigin = (origin) => origin.trim().replace(/\/+$/, "");
