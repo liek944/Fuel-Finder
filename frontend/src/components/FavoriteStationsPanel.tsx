@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useSavedStations } from '../contexts/SavedStationsContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -15,9 +15,15 @@ const FavoriteStationsPanel: React.FC<FavoriteStationsPanelProps> = ({
   onClose,
   onSelectStation,
 }) => {
-  const { savedStations, isLoading, unsaveStation } = useSavedStations();
+  const { savedStations, isLoading, unsaveStation, loadFullData } = useSavedStations();
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (isOpen && isAuthenticated) {
+      loadFullData();
+    }
+  }, [isOpen, isAuthenticated, loadFullData]);
 
   if (!isOpen) return null;
 

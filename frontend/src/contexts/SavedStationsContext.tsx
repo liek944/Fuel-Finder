@@ -36,31 +36,6 @@ export const SavedStationsProvider: React.FC<{ children: ReactNode }> = ({ child
   const [savedStations, setSavedStations] = useState<SavedStation[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Load saved station IDs when user authenticates
-  useEffect(() => {
-    if (isAuthenticated) {
-      loadIds();
-    } else {
-      // Clear saved stations when logged out
-      setSavedIds(new Set());
-      setSavedStations([]);
-    }
-  }, [isAuthenticated]);
-
-  const loadIds = useCallback(async () => {
-    if (!isAuthenticated) return;
-    
-    try {
-      setIsLoading(true);
-      const ids = await savedStationsApi.getIds();
-      setSavedIds(new Set(ids));
-    } catch (error) {
-      console.error('[SavedStations] Failed to load saved IDs:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [isAuthenticated]);
-
   const loadFullData = useCallback(async () => {
     if (!isAuthenticated) return;
     
@@ -76,6 +51,17 @@ export const SavedStationsProvider: React.FC<{ children: ReactNode }> = ({ child
     }
   }, [isAuthenticated]);
 
+  // Load saved stations when user authenticates
+  useEffect(() => {
+    if (isAuthenticated) {
+      loadFullData();
+    } else {
+      // Clear saved stations when logged out
+      setSavedIds(new Set());
+      setSavedStations([]);
+    }
+  }, [isAuthenticated, loadFullData]);
+
   const isSaved = useCallback((stationId: number): boolean => {
     return savedIds.has(stationId);
   }, [savedIds]);
@@ -88,11 +74,12 @@ export const SavedStationsProvider: React.FC<{ children: ReactNode }> = ({ child
     try {
       await savedStationsApi.save(stationId, notes);
       setSavedIds(prev => new Set([...prev, stationId]));
+      await loadFullData();
     } catch (error) {
       console.error('[SavedStations] Failed to save station:', error);
       throw error;
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, loadFullData]);
 
   const unsaveStation = useCallback(async (stationId: number) => {
     if (!isAuthenticated) {
@@ -122,8 +109,8 @@ export const SavedStationsProvider: React.FC<{ children: ReactNode }> = ({ child
   }, [isSaved, saveStation, unsaveStation]);
 
   const refresh = useCallback(async () => {
-    await loadIds();
-  }, [loadIds]);
+    await loadFullData();
+  }, [loadFullData]);
 
   const value: SavedStationsContextType = {
     savedIds,

@@ -5,6 +5,41 @@
 
 const { pool } = require("../config/database");
 
+// Aggregate images and fuel_prices in independent lateral subqueries to prevent Cartesian duplication.
+const STATION_RELATIONS_JOIN = `
+  LEFT JOIN LATERAL (
+    SELECT COALESCE(
+      JSON_AGG(
+        JSONB_BUILD_OBJECT(
+          'id', i.id,
+          'filename', i.filename,
+          'display_order', i.display_order,
+          'is_primary', i.is_primary,
+          'created_at', i.created_at
+        ) ORDER BY i.is_primary DESC, i.display_order ASC, i.id ASC
+      ),
+      '[]'::JSON
+    ) AS images
+    FROM images i
+    WHERE i.station_id = s.id
+  ) img ON true
+  LEFT JOIN LATERAL (
+    SELECT COALESCE(
+      JSON_AGG(
+        JSONB_BUILD_OBJECT(
+          'fuel_type', fp.fuel_type,
+          'price', fp.price,
+          'price_updated_at', fp.price_updated_at,
+          'price_updated_by', fp.price_updated_by
+        ) ORDER BY fp.fuel_type ASC
+      ),
+      '[]'::JSON
+    ) AS fuel_prices
+    FROM fuel_prices fp
+    WHERE fp.station_id = s.id
+  ) fp ON true
+`;
+
 /**
  * Get nearby stations using PostGIS ST_DWithin
  * @param {number} latitude - Latitude coordinate
@@ -30,39 +65,16 @@ async function getNearbyStations(latitude, longitude, radiusMeters = 3000, owner
         s.geom::geography,
         ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography
       ) AS distance_meters,
-      COALESCE(
-        JSON_AGG(DISTINCT
-          JSONB_BUILD_OBJECT(
-            'id', i.id,
-            'filename', i.filename,
-            'display_order', i.display_order,
-            'is_primary', i.is_primary,
-            'created_at', i.created_at
-          )
-        ) FILTER (WHERE i.id IS NOT NULL),
-        '[]'::JSON
-      ) AS images,
-      COALESCE(
-        JSON_AGG(
-          JSONB_BUILD_OBJECT(
-            'fuel_type', fp.fuel_type,
-            'price', fp.price,
-            'price_updated_at', fp.price_updated_at,
-            'price_updated_by', fp.price_updated_by
-          )
-        ) FILTER (WHERE fp.fuel_type IS NOT NULL),
-        '[]'::JSON
-      ) AS fuel_prices
+      img.images,
+      fp.fuel_prices
     FROM stations s
-    LEFT JOIN images i ON i.station_id = s.id
-    LEFT JOIN fuel_prices fp ON fp.station_id = s.id
+    ${STATION_RELATIONS_JOIN}
     WHERE ST_DWithin(
       s.geom::geography,
       ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography,
       $3
     )
     ${ownerFilter ? 'AND s.owner_id = $4' : ''}
-    GROUP BY s.id, s.name, s.brand, s.fuel_price, s.services, s.address, s.phone, s.operating_hours, s.geom
     ORDER BY distance_meters ASC
     LIMIT 50
   `;
@@ -93,34 +105,11 @@ async function getAllStations(ownerFilter = null) {
       s.price_updated_by,
       ST_X(s.geom) AS lng,
       ST_Y(s.geom) AS lat,
-      COALESCE(
-        JSON_AGG(DISTINCT
-          JSONB_BUILD_OBJECT(
-            'id', i.id,
-            'filename', i.filename,
-            'display_order', i.display_order,
-            'is_primary', i.is_primary,
-            'created_at', i.created_at
-          )
-        ) FILTER (WHERE i.id IS NOT NULL),
-        '[]'::JSON
-      ) AS images,
-      COALESCE(
-        JSON_AGG(
-          JSONB_BUILD_OBJECT(
-            'fuel_type', fp.fuel_type,
-            'price', fp.price,
-            'price_updated_at', fp.price_updated_at,
-            'price_updated_by', fp.price_updated_by
-          )
-        ) FILTER (WHERE fp.fuel_type IS NOT NULL),
-        '[]'::JSON
-      ) AS fuel_prices
+      img.images,
+      fp.fuel_prices
     FROM stations s
-    LEFT JOIN images i ON i.station_id = s.id
-    LEFT JOIN fuel_prices fp ON fp.station_id = s.id
+    ${STATION_RELATIONS_JOIN}
     ${ownerFilter ? 'WHERE s.owner_id = $1' : ''}
-    GROUP BY s.id, s.name, s.brand, s.fuel_price, s.services, s.address, s.phone, s.operating_hours, s.geom
     ORDER BY s.name
   `;
 
@@ -146,34 +135,11 @@ async function getStationById(id) {
       s.price_updated_by,
       ST_X(s.geom) AS lng,
       ST_Y(s.geom) AS lat,
-      COALESCE(
-        JSON_AGG(DISTINCT
-          JSONB_BUILD_OBJECT(
-            'id', i.id,
-            'filename', i.filename,
-            'display_order', i.display_order,
-            'is_primary', i.is_primary,
-            'created_at', i.created_at
-          )
-        ) FILTER (WHERE i.id IS NOT NULL),
-        '[]'::JSON
-      ) AS images,
-      COALESCE(
-        JSON_AGG(
-          JSONB_BUILD_OBJECT(
-            'fuel_type', fp.fuel_type,
-            'price', fp.price,
-            'price_updated_at', fp.price_updated_at,
-            'price_updated_by', fp.price_updated_by
-          )
-        ) FILTER (WHERE fp.fuel_type IS NOT NULL),
-        '[]'::JSON
-      ) AS fuel_prices
+      img.images,
+      fp.fuel_prices
     FROM stations s
-    LEFT JOIN images i ON i.station_id = s.id
-    LEFT JOIN fuel_prices fp ON fp.station_id = s.id
+    ${STATION_RELATIONS_JOIN}
     WHERE s.id = $1
-    GROUP BY s.id, s.name, s.brand, s.fuel_price, s.services, s.address, s.phone, s.operating_hours, s.geom
   `;
 
   const result = await pool.query(query, [id]);

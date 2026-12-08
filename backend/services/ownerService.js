@@ -8,6 +8,41 @@ const { transformStationData } = require("../utils/transformers");
 const { checkStationOwnership, logOwnerActivity } = require("../middleware/ownerAuth");
 const logger = require("../utils/logger");
 
+// Aggregate images and fuel_prices in independent lateral subqueries to prevent Cartesian duplication.
+const OWNER_STATION_RELATIONS_JOIN = `
+  LEFT JOIN LATERAL (
+    SELECT COALESCE(
+      json_agg(
+        jsonb_build_object(
+          'id', img.id,
+          'filename', img.filename,
+          'display_order', img.display_order,
+          'is_primary', img.is_primary
+        ) ORDER BY img.is_primary DESC, img.display_order ASC, img.id ASC
+      ),
+      '[]'::json
+    ) AS images
+    FROM images img
+    WHERE img.station_id = s.id
+  ) img ON true
+  LEFT JOIN LATERAL (
+    SELECT COALESCE(
+      json_agg(
+        jsonb_build_object(
+          'id', fp.id,
+          'fuel_type', fp.fuel_type,
+          'price', fp.price,
+          'is_community', fp.is_community,
+          'updated_at', fp.updated_at
+        ) ORDER BY fp.fuel_type ASC
+      ),
+      '[]'::json
+    ) AS fuel_prices
+    FROM fuel_prices fp
+    WHERE fp.station_id = s.id
+  ) fp ON true
+`;
+
 function inferMunicipalityFromAddress(address) {
   if (!address || typeof address !== "string") {
     return null;
@@ -99,34 +134,11 @@ async function getOwnerStations(ownerData) {
       ST_X(s.geom) as lng,
       ST_Y(s.geom) as lat,
       COALESCE(s.theme_config, '{}'::jsonb) as theme_config,
-      COALESCE(
-        json_agg(
-          jsonb_build_object(
-            'id', img.id,
-            'filename', img.filename,
-            'display_order', img.display_order,
-            'is_primary', img.is_primary
-          )
-        ) FILTER (WHERE img.id IS NOT NULL),
-        '[]'::json
-      ) as images,
-      COALESCE(
-        json_agg(
-          jsonb_build_object(
-            'id', fp.id,
-            'fuel_type', fp.fuel_type,
-            'price', fp.price,
-            'is_community', fp.is_community,
-            'updated_at', fp.updated_at
-          )
-        ) FILTER (WHERE fp.id IS NOT NULL),
-        '[]'::json
-      ) as fuel_prices
+      img.images,
+      fp.fuel_prices
     FROM stations s
-    LEFT JOIN images img ON img.station_id = s.id
-    LEFT JOIN fuel_prices fp ON fp.station_id = s.id
+    ${OWNER_STATION_RELATIONS_JOIN}
     WHERE s.owner_id = $1
-    GROUP BY s.id
     ORDER BY s.name`,
     [ownerId]
   );
@@ -153,34 +165,11 @@ async function getOwnerStation(ownerId, stationId) {
       s.*,
       ST_X(s.geom) as lng,
       ST_Y(s.geom) as lat,
-      COALESCE(
-        json_agg(
-          jsonb_build_object(
-            'id', img.id,
-            'filename', img.filename,
-            'display_order', img.display_order,
-            'is_primary', img.is_primary
-          )
-        ) FILTER (WHERE img.id IS NOT NULL),
-        '[]'::json
-      ) as images,
-      COALESCE(
-        json_agg(
-          jsonb_build_object(
-            'id', fp.id,
-            'fuel_type', fp.fuel_type,
-            'price', fp.price,
-            'is_community', fp.is_community,
-            'updated_at', fp.updated_at
-          )
-        ) FILTER (WHERE fp.id IS NOT NULL),
-        '[]'::json
-      ) as fuel_prices
+      img.images,
+      fp.fuel_prices
     FROM stations s
-    LEFT JOIN images img ON img.station_id = s.id
-    LEFT JOIN fuel_prices fp ON fp.station_id = s.id
-    WHERE s.id = $1 AND s.owner_id = $2
-    GROUP BY s.id`,
+    ${OWNER_STATION_RELATIONS_JOIN}
+    WHERE s.id = $1 AND s.owner_id = $2`,
     [stationId, ownerId]
   );
 
