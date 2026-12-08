@@ -24,7 +24,11 @@ describe('Station Repository', () => {
 
       expect(pool.query).toHaveBeenCalledTimes(1);
       expect(result).toEqual(mockStations);
-      expect(pool.query.mock.calls[0][0]).toContain('ST_DWithin');
+      const sql = pool.query.mock.calls[0][0];
+      expect(sql).toContain('ST_DWithin');
+      expect(sql).toContain('LEFT JOIN LATERAL');
+      expect(sql).not.toMatch(/LEFT JOIN images\b/);
+      expect(sql).not.toMatch(/LEFT JOIN fuel_prices\b/);
     });
 
     it('should filter by owner if provided', async () => {
@@ -39,6 +43,24 @@ describe('Station Repository', () => {
     });
   });
 
+  describe('getAllStations', () => {
+    it('aggregates images and fuel_prices in lateral subqueries without Cartesian joins', async () => {
+      const mockStations = [{ id: 1, name: 'Station 1', images: [{ id: 1 }, { id: 2 }], fuel_prices: [{ fuel_type: 'Diesel', price: 55 }] }];
+      pool.query.mockResolvedValue({ rows: mockStations });
+
+      const result = await stationRepository.getAllStations('owner-123');
+
+      expect(result).toEqual(mockStations);
+      const [sql, params] = pool.query.mock.calls[0];
+      expect(sql).toContain('LEFT JOIN LATERAL');
+      expect(sql).toContain('FROM images i');
+      expect(sql).toContain('FROM fuel_prices fp');
+      expect(sql).not.toMatch(/LEFT JOIN images\b/);
+      expect(sql).not.toMatch(/LEFT JOIN fuel_prices\b/);
+      expect(params).toEqual(['owner-123']);
+    });
+  });
+
   describe('getStationById', () => {
     it('should return a station by id', async () => {
       const mockStation = { id: 1, name: 'Station 1' };
@@ -46,7 +68,12 @@ describe('Station Repository', () => {
 
       const result = await stationRepository.getStationById(1);
 
-      expect(pool.query).toHaveBeenCalledWith(expect.stringContaining('WHERE s.id = $1'), [1]);
+      const [sql, params] = pool.query.mock.calls[0];
+      expect(sql).toContain('WHERE s.id = $1');
+      expect(sql).toContain('LEFT JOIN LATERAL');
+      expect(sql).not.toMatch(/LEFT JOIN images\b/);
+      expect(sql).not.toMatch(/LEFT JOIN fuel_prices\b/);
+      expect(params).toEqual([1]);
       expect(result).toEqual(mockStation);
     });
 

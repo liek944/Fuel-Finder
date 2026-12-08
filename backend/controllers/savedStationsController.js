@@ -3,7 +3,7 @@
  * Handles CRUD operations for user's saved/favorite stations
  */
 
-const pool = require("../config/database");
+const { pool } = require("../config/database");
 
 /**
  * List all saved stations for the authenticated user
@@ -21,8 +21,8 @@ async function listSavedStations(req, res) {
       s.name,
       s.brand,
       s.address,
-      s.latitude,
-      s.longitude
+      ST_Y(s.geom) AS latitude,
+      ST_X(s.geom) AS longitude
     FROM saved_stations ss
     LEFT JOIN stations s ON ss.station_id = s.id
     WHERE ss.user_id = $1
