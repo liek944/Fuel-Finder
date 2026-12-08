@@ -272,9 +272,12 @@ class UserActivityTracker {
    * Start automatic cleanup interval
    */
   startCleanup() {
-    setInterval(() => {
+    this.cleanupTimer = setInterval(() => {
       this.cleanupExpiredSessions();
     }, this.CLEANUP_INTERVAL_MS);
+    if (typeof this.cleanupTimer.unref === 'function') {
+      this.cleanupTimer.unref();
+    }
   }
   
   /**

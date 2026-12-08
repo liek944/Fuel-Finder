@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test tests/smoke.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.4",

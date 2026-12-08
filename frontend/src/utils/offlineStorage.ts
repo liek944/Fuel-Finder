@@ -101,16 +101,22 @@ export enum DataFreshness {
  */
 class OfflineStorageManager {
   private db: IDBDatabase | null = null;
-  private dbReady: Promise<IDBDatabase>;
+  private dbReady: Promise<IDBDatabase> | null = null;
 
   constructor() {
-    this.dbReady = this.initDB();
+    if (typeof indexedDB !== 'undefined') {
+      this.dbReady = this.initDB();
+    }
   }
 
   /**
    * Initialize the IndexedDB database
    */
   private initDB(): Promise<IDBDatabase> {
+    if (typeof indexedDB === 'undefined') {
+      return Promise.reject(new Error('IndexedDB is not available in this environment'));
+    }
+
     return new Promise((resolve, reject) => {
       const request = indexedDB.open(DB_NAME, DB_VERSION);
 
@@ -183,6 +189,9 @@ class OfflineStorageManager {
    */
   private async ensureDB(): Promise<IDBDatabase> {
     if (!this.db) {
+      if (!this.dbReady) {
+        this.dbReady = this.initDB();
+      }
       this.db = await this.dbReady;
     }
     return this.db;

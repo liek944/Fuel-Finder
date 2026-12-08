@@ -79,7 +79,7 @@ function ownerRateLimit(req, res, next) {
  * Cleanup old buckets periodically (every 5 minutes)
  * Prevents memory leaks from inactive owners
  */
-setInterval(() => {
+const cleanupTimer = setInterval(() => {
   const now = Date.now();
   let cleaned = 0;
 
@@ -101,5 +101,9 @@ setInterval(() => {
     console.log(`🧹 Cleaned ${cleaned} expired rate limit buckets`);
   }
 }, 300000); // 5 minutes
+
+if (typeof cleanupTimer.unref === 'function') {
+  cleanupTimer.unref();
+}
 
 module.exports = ownerRateLimit;
