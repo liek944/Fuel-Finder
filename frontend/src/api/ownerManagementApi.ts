@@ -3,7 +3,7 @@
  * Admin-level API functions for managing station owners
  */
 
-import { apiGet, apiPost, apiPut } from '../utils/api';
+import { apiGet, apiPost, apiPut, apiDelete } from '../utils/api';
 
 const BASE_PATH = '/api/admin';
 
@@ -128,14 +128,8 @@ export async function assignStationsToOwner(ownerId: string, stationIds: number[
  * Unassign stations from an owner
  */
 export async function unassignStationsFromOwner(ownerId: string, stationIds: number[], adminApiKey: string) {
-  const url = `${BASE_PATH}/owners/${ownerId}/stations`;
-  const response = await fetch(url.startsWith('http') ? url : `${window.location.origin}${url}`, {
-    method: 'DELETE',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': adminApiKey
-    },
-    body: JSON.stringify({ station_ids: stationIds })
+  const response = await apiDelete(`${BASE_PATH}/owners/${ownerId}/stations`, adminApiKey, {
+    station_ids: stationIds,
   });
   const data = await response.json();
   if (!response.ok) throw new Error(data.message || 'Failed to unassign stations');

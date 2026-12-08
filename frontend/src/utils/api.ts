@@ -253,8 +253,16 @@ export const apiPut = async (
 export const apiDelete = async (
   path: string,
   apiKey?: string,
+  data?: any,
 ): Promise<Response> => {
-  return apiCall(getApiUrl(path), { method: "DELETE" }, apiKey);
+  return apiCall(
+    getApiUrl(path),
+    {
+      method: "DELETE",
+      body: data !== undefined ? JSON.stringify(data) : undefined,
+    },
+    apiKey,
+  );
 };
 
 /**
@@ -289,6 +297,29 @@ export const getImageUrl = (imagePath: string): string => {
 
   // Otherwise, construct the full URL
   return `${API_BASE_URL}${imagePath}`;
+};
+
+/**
+ * Build the public portal URL for a station owner domain without hardcoding a legacy host.
+ */
+export const getOwnerPortalUrl = (domain: string): string => {
+  const safeDomain = encodeURIComponent(domain.trim());
+  const template = import.meta.env.VITE_OWNER_PORTAL_URL_TEMPLATE?.trim();
+  if (template) {
+    return template.includes("{domain}")
+      ? template.replace(/\{domain\}/g, safeDomain)
+      : `${template.replace(/\/$/, "")}/${safeDomain}`;
+  }
+  const baseDomain = import.meta.env.VITE_OWNER_PORTAL_BASE_DOMAIN?.trim();
+  if (baseDomain) {
+    return `https://${safeDomain}.${baseDomain.replace(/^\.+/, "")}`;
+  }
+  return `https://${safeDomain}-portal.netlify.app`;
+};
+
+export const getOwnerPortalDomainSuffix = (): string => {
+  const baseDomain = import.meta.env.VITE_OWNER_PORTAL_BASE_DOMAIN?.trim();
+  return baseDomain ? `.${baseDomain.replace(/^\.+/, "")}` : "-portal.netlify.app";
 };
 
 /**

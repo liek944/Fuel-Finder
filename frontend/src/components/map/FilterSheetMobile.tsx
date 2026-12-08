@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { MapBottomSheet, SheetMode } from "./MapBottomSheet";
 import { useFilterContext } from "../../contexts/FilterContext";
 import "./FilterSheetMobile.css";

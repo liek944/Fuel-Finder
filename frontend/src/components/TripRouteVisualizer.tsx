@@ -16,7 +16,6 @@
 
 import React, { useEffect, useRef } from 'react';
 import { useMap, Polyline, Marker, Popup } from 'react-leaflet';
-import L from 'leaflet';
 import { Trip, GPSPoint } from '../utils/indexedDB';
 import {
   createGradientSegments,

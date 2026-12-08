@@ -146,7 +146,7 @@ export const MultiTripExample: React.FC = () => {
   const loadTrips = async () => {
     try {
       // Load last 3 completed trips
-      const allTrips = await tripSessionManager.getFilteredTrips({
+      await tripSessionManager.getFilteredTrips({
         isActive: false,
         minPoints: 10
       });

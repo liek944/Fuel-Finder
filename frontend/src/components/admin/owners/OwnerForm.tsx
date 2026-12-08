@@ -5,11 +5,16 @@
 
 import React, { useState, useEffect } from 'react';
 import { Owner, UnassignedStation, CreateOwnerInput, UpdateOwnerInput, ThemeConfig } from '../../../api/ownerManagementApi';
+import { getOwnerPortalDomainSuffix } from '../../../utils/api';
+
+export type OwnerFormSubmitData =
+  | (CreateOwnerInput & { logo?: { base64: string; filename: string } })
+  | UpdateOwnerInput;
 
 interface OwnerFormProps {
   owner: Owner | null;
   unassignedStations: UnassignedStation[];
-  onSubmit: (data: CreateOwnerInput | UpdateOwnerInput) => void;
+  onSubmit: (data: OwnerFormSubmitData) => void;
   onCancel: () => void;
 }
 
@@ -174,7 +179,7 @@ const OwnerForm: React.FC<OwnerFormProps> = ({ owner, unassignedStations, onSubm
               placeholder="shell-network"
               className={errors.domain ? 'error' : ''}
             />
-            <span className="domain-suffix">.fuelfinder.com</span>
+            <span className="domain-suffix">{getOwnerPortalDomainSuffix()}</span>
           </div>
           {errors.domain && <span className="error-text">{errors.domain}</span>}
         </div>

@@ -1,4 +1,4 @@
-import { apiGet, apiPatch, apiDelete } from '../utils/api';
+import { apiGet, apiPost, apiPatch, apiDelete } from '../utils/api';
 import { apiEndpoints } from '../constants/apiEndpoints';
 
 export interface AdminReviewsParams {

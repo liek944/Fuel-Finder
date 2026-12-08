@@ -74,6 +74,15 @@ const config = {
     windowMs: 5000
   },
 
+  // Owner Portal URLs
+  ownerPortal: {
+    urlTemplate: process.env.OWNER_PORTAL_URL_TEMPLATE || "",
+    baseDomain: process.env.OWNER_PORTAL_BASE_DOMAIN || ""
+  },
+
+  // Contact Support Email
+  contactEmail: process.env.CONTACT_EMAIL || process.env.SMTP_USER || "",
+
   // Logging
   logLevel: process.env.LOG_LEVEL || 'INFO'
 };

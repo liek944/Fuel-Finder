@@ -61,7 +61,7 @@ export interface SimplificationResult {
  */
 export function calculateAdaptiveTolerance(
   coordinates: GPSPoint[],
-  targetPoints?: number
+  _targetPoints?: number
 ): number {
   if (coordinates.length <= 100) {
     return 0.0005; // Very fine for short trips (~0.5m)

@@ -34,14 +34,10 @@ const RouteDisplay: React.FC<RouteDisplayProps> = ({
   traveledCoordinates = [],
   remainingCoordinates 
 }) => {
-  if (!routeData || !routeData.coordinates || routeData.coordinates.length === 0) {
-    return null;
-  }
-
   // Use provided remainingCoordinates or fall back to full route
   const remainingPath = remainingCoordinates && remainingCoordinates.length > 0 
     ? remainingCoordinates 
-    : routeData.coordinates;
+    : routeData?.coordinates ?? [];
 
   const remainingDistanceStr = useMemo(() => {
     if (!remainingPath || remainingPath.length < 2) return null;
@@ -57,6 +53,10 @@ const RouteDisplay: React.FC<RouteDisplayProps> = ({
     }
     return `${distance.toFixed(1)}km`;
   }, [remainingPath]);
+
+  if (!routeData || !routeData.coordinates || routeData.coordinates.length === 0) {
+    return null;
+  }
 
   return (
     <>

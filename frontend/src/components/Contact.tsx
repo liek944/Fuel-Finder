@@ -1,5 +1,8 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
+import { apiPost } from "../utils/api";
+
+const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL || "contact@fuelfinder.app";
 
 interface FormData {
   name: string;
@@ -17,6 +20,7 @@ const Contact: React.FC = () => {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<"idle" | "success" | "error">("idle");
+  const [errorMessage, setErrorMessage] = useState<string>("");
 
   const handleInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -33,14 +37,18 @@ const Contact: React.FC = () => {
     e.preventDefault();
     setIsSubmitting(true);
     setSubmitStatus("idle");
+    setErrorMessage("");
 
-    // Simulate form submission (replace with actual API call)
     try {
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      console.log("Form submitted:", formData);
+      const response = await apiPost("/api/contact", formData);
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data?.success) {
+        throw new Error(data?.message || `Failed to send message (HTTP ${response.status})`);
+      }
       setSubmitStatus("success");
       setFormData({ name: "", email: "", message: "", subscribeNewsletter: false });
-    } catch {
+    } catch (err: any) {
+      setErrorMessage(err?.message || "Something went wrong. Please try again.");
       setSubmitStatus("error");
     } finally {
       setIsSubmitting(false);
@@ -128,7 +136,12 @@ const Contact: React.FC = () => {
             }}
           >
             <span style={{ fontSize: 20 }}>❌</span>
-            Something went wrong. Please try again.
+            <span>
+              {errorMessage || "Something went wrong. Please try again."}{" "}
+              <a href={`mailto:${SUPPORT_EMAIL}`} style={{ color: "#721c24", fontWeight: 600 }}>
+                Email {SUPPORT_EMAIL}
+              </a>
+            </span>
           </div>
         )}
 
@@ -309,7 +322,12 @@ const Contact: React.FC = () => {
         You can reach us through the following channels:
       </p>
       <ul>
-        <li><strong>Email:</strong> Contact us through our GitHub repository</li>
+        <li>
+          <strong>Email:</strong>{" "}
+          <a href={`mailto:${SUPPORT_EMAIL}`} style={{ color: "#1976D2" }}>
+            {SUPPORT_EMAIL}
+          </a>
+        </li>
         <li><strong>GitHub:</strong> Open an issue or submit a pull request on our project repository</li>
         <li><strong>Community:</strong> Join discussions and share your experiences with other users</li>
       </ul>

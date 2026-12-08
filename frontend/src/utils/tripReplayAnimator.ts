@@ -87,7 +87,6 @@ export class TripReplayAnimator {
   private animationFrameId: number | null = null;
   private startTime: number = 0;
   private pausedTime: number = 0;
-  private currentSegmentIndex: number = 0;
   private lastFrameTime: number = 0;
   
   // Interpolated points for smooth animation
@@ -255,9 +254,6 @@ export class TripReplayAnimator {
       return;
     }
 
-    // Update current segment index
-    this.currentSegmentIndex = position.segmentIndex;
-
     // Notify listeners
     this.notifyListeners(position, this.state);
 
@@ -291,7 +287,6 @@ export class TripReplayAnimator {
       // Start from beginning
       this.startTime = performance.now();
       this.pausedTime = 0;
-      this.currentSegmentIndex = 0;
       console.log('[TripReplayAnimator] Starting from beginning, startTime:', this.startTime);
     } else if (this.state === 'paused') {
       // Resume from paused position
@@ -332,7 +327,6 @@ export class TripReplayAnimator {
     this.state = 'idle';
     this.startTime = 0;
     this.pausedTime = 0;
-    this.currentSegmentIndex = 0;
   }
 
   /**
@@ -385,7 +379,6 @@ export class TripReplayAnimator {
     // Get position at target time
     const position = this.getCurrentPosition(targetTime);
     if (position) {
-      this.currentSegmentIndex = position.segmentIndex;
       this.notifyListeners(position, this.state);
     }
 
