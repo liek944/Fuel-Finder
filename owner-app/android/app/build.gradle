@@ -18,16 +18,24 @@ android {
     }
     signingConfigs {
         release {
-            storeFile file("owner-release.keystore")
-            storePassword "android"
-            keyAlias "owner-alias"
-            keyPassword "android"
+            def releaseStoreFile = findProperty("OWNER_RELEASE_STORE_FILE") ?: System.getenv("OWNER_RELEASE_STORE_FILE") ?: findProperty("RELEASE_STORE_FILE") ?: System.getenv("RELEASE_STORE_FILE")
+            def releaseStorePassword = findProperty("OWNER_RELEASE_STORE_PASSWORD") ?: System.getenv("OWNER_RELEASE_STORE_PASSWORD") ?: findProperty("RELEASE_STORE_PASSWORD") ?: System.getenv("RELEASE_STORE_PASSWORD")
+            def releaseKeyAlias = findProperty("OWNER_RELEASE_KEY_ALIAS") ?: System.getenv("OWNER_RELEASE_KEY_ALIAS") ?: findProperty("RELEASE_KEY_ALIAS") ?: System.getenv("RELEASE_KEY_ALIAS")
+            def releaseKeyPassword = findProperty("OWNER_RELEASE_KEY_PASSWORD") ?: System.getenv("OWNER_RELEASE_KEY_PASSWORD") ?: findProperty("RELEASE_KEY_PASSWORD") ?: System.getenv("RELEASE_KEY_PASSWORD")
+            if (releaseStoreFile && releaseStorePassword && releaseKeyAlias && releaseKeyPassword) {
+                storeFile file(releaseStoreFile)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
         }
     }
     buildTypes {
         release {
-            signingConfig signingConfigs.release
-            minifyEnabled false
+            if (signingConfigs.release.storeFile != null) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }
