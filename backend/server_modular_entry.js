@@ -12,7 +12,6 @@ const { initCronJobs } = require("./scripts/cronJobs");
 const port = config.port;
 
 console.log("🚀 Starting Fuel Finder backend server (Modular Architecture)...");
-console.log(`🔑 ADMIN_API_KEY configured: ${config.adminApiKey ? `"${config.adminApiKey}"` : "NOT SET"}`);
 
 // Test database connection on startup
 (async () => {
@@ -51,7 +50,7 @@ if (!process.env.VERCEL) {
   if (config.adminApiKey) {
     console.log("🔐 Admin endpoints protected with API key");
   } else {
-    console.log("⚠️  WARNING: No API key configured - admin endpoints may be unprotected!");
+    console.log("⚠️  WARNING: No API key configured - admin endpoints will reject requests until ADMIN_API_KEY is set!");
   }
   
   console.log("\n📋 Available route modules:");

@@ -5,7 +5,7 @@
 
 const { z } = require("zod");
 
-const registerSchema = z.object({
+const registerSchema = {
   body: z.object({
     email: z
       .string()
@@ -21,9 +21,9 @@ const registerSchema = z.object({
       .max(100, "Display name too long")
       .optional(),
   }),
-});
+};
 
-const loginSchema = z.object({
+const loginSchema = {
   body: z.object({
     email: z
       .string()
@@ -32,7 +32,7 @@ const loginSchema = z.object({
       .string()
       .min(1, "Password is required"),
   }),
-});
+};
 
 module.exports = {
   registerSchema,

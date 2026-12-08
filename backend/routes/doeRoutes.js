@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { pool } = require('../config/database');
 const { runDoeScraper } = require('../services/doeScraperService');
+const { verifyApiKey } = require('../middleware/authentication');
 
 /**
  * Get latest DOE price update
@@ -32,7 +33,7 @@ router.get('/latest', async (req, res) => {
 /**
  * Admin trigger to run scraper manually
  */
-router.post('/trigger-scraper', async (req, res) => {
+router.post('/trigger-scraper', verifyApiKey, async (req, res) => {
   try {
     // Fire and forget
     runDoeScraper().catch(e => console.error("Manual trigger failed:", e));

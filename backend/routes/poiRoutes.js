@@ -7,7 +7,7 @@ const express = require("express");
 const router = express.Router();
 const poiController = require("../controllers/poiController");
 const imageController = require("../controllers/imageController");
-const { optionalApiKey } = require("../middleware/authentication");
+const { verifyApiKey } = require("../middleware/authentication");
 const rateLimit = require("../middleware/rateLimiter");
 const requestDeduplication = require("../middleware/deduplication");
 const { asyncHandler } = require("../middleware/errorHandler");
@@ -19,12 +19,12 @@ router.get("/", asyncHandler(poiController.getAllPois));
 router.get("/nearby", validate(schemas.getNearbyPoisSchema), asyncHandler(poiController.getNearbyPois));
 router.get("/:id", validate(schemas.getPoiByIdSchema), asyncHandler(poiController.getPoiById));
 
-// Protected routes (require API key if configured)
+// Protected routes (require API key)
 router.post(
   "/",
   requestDeduplication,
   rateLimit,
-  optionalApiKey,
+  verifyApiKey,
   validate(schemas.createPoiSchema),
   asyncHandler(poiController.createPoi)
 );
@@ -32,14 +32,14 @@ router.post(
 router.put(
   "/:id",
   rateLimit,
-  optionalApiKey,
+  verifyApiKey,
   validate(schemas.updatePoiSchema),
   asyncHandler(poiController.updatePoi)
 );
 
 router.delete(
   "/:id",
-  optionalApiKey,
+  verifyApiKey,
   validate(schemas.deletePoiSchema),
   asyncHandler(poiController.deletePoi)
 );
@@ -49,7 +49,7 @@ router.post(
   "/:id/images",
   requestDeduplication,
   rateLimit,
-  optionalApiKey,
+  verifyApiKey,
   asyncHandler(imageController.uploadPoiImages)
 );
 

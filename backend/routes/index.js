@@ -38,17 +38,4 @@ router.use("/doe", doeRoutes);
 // Health and stats routes
 router.use("/", healthRoutes);
 
-// Debug endpoint to check API key configuration
-router.get("/admin/debug", (req, res) => {
-  const config = require("../config/environment");
-  const headerKey = req.header("x-api-key");
-  
-  res.json({
-    adminApiKeyConfigured: !!config.adminApiKey,
-    headerKeyProvided: !!headerKey,
-    keyMatch: headerKey === config.adminApiKey,
-    configuredKey: config.adminApiKey ? `"${config.adminApiKey}"` : "NOT SET",
-  });
-});
-
 module.exports = router;
